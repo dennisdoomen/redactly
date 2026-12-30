@@ -32,6 +32,11 @@ public sealed class LogRedactionOptions
     internal bool UsePersonalDataNames { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether sensitive values are only reported.
+    /// </summary>
+    internal bool IsReportOnly { get; private set; }
+
+    /// <summary>
     /// Gets or sets the registration that wraps the logger factory, to prevent that it is wrapped twice.
     /// </summary>
     internal ServiceDescriptor? FactoryRegistration { get; set; }
@@ -108,6 +113,24 @@ public sealed class LogRedactionOptions
     public LogRedactionOptions Except(DataClassification category)
     {
         ExcludedCategories.Add(category);
+        return this;
+    }
+
+    /// <summary>
+    /// Logs a warning for every value that would be redacted, but does not redact anything.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// <b>Sensitive data stays in the log.</b> Use this to see the effect on an existing application, and remove it afterwards.
+    /// </para>
+    /// <para>
+    /// The warnings use the log category <c>Redactly</c> and don't contain the value. The same value in the same log statement
+    /// is reported once. Log statements that are disabled or not executed are not reported.
+    /// </para>
+    /// </remarks>
+    public LogRedactionOptions ReportOnly()
+    {
+        IsReportOnly = true;
         return this;
     }
 

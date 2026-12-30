@@ -85,12 +85,30 @@ public static class LoggingBuilderExtensions
         ServiceDescriptor original = builder.Services.Last(service => service.ServiceType == typeof(ILoggerFactory));
         builder.Services.Remove(original);
 
-        options.FactoryRegistration = ServiceDescriptor.Singleton<ILoggerFactory>(provider => new RedactingLoggerFactory(
-            CreateOriginalFactory(original, provider),
-            new ValueRedactor(provider.GetRequiredService<IRedactorProvider>(), options)));
+        // The options are complete when the factory is created. EnableRedaction() also changes what [LoggerMessage] methods log,
+        // so the report mode uses the factory from before that call.
+        options.FactoryRegistration = ServiceDescriptor.Singleton<ILoggerFactory>(provider => options.IsReportOnly
+            ? CreateReportingFactory(CreateOriginalFactory(active ?? original, provider), options)
+            : CreateRedactingFactory(CreateOriginalFactory(original, provider), provider, options));
 
         builder.Services.Add(options.FactoryRegistration);
         builder.Services.Replace(ServiceDescriptor.Singleton(typeof(ILogger<>), typeof(CheckedLogger<>)));
+    }
+
+    private static RedactingLoggerFactory CreateRedactingFactory(ILoggerFactory original, IServiceProvider provider,
+        LogRedactionOptions options)
+    {
+        var redactor = new ValueRedactor(provider.GetRequiredService<IRedactorProvider>(), options);
+
+        return new RedactingLoggerFactory(original, (logger, _) => new RedactingLogger(logger, redactor));
+    }
+
+    private static RedactingLoggerFactory CreateReportingFactory(ILoggerFactory original, LogRedactionOptions options)
+    {
+        var finder = new SensitiveValueFinder(new SensitiveTypeInspector(options));
+        var reporter = new RedactionReporter(original.CreateLogger(RedactionReporter.CategoryName), finder);
+
+        return new RedactingLoggerFactory(original, (logger, category) => new ReportingLogger(logger, category, reporter));
     }
 
     private static ILoggerFactory CreateOriginalFactory(ServiceDescriptor descriptor, IServiceProvider provider)
