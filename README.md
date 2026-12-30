@@ -136,6 +136,27 @@ These options also work with `RedactLogStatements`, and you can call both method
 > [!IMPORTANT]
 > The GDPR has no fixed list of personal data. Any information about an identifiable person counts. These names are a good start, but they don't make your application compliant.
 
+### Try it without changing your logs
+
+Add `ReportOnly()` to see what Redactly would redact in an existing application:
+
+```csharp
+builder.Logging.RedactPersonalData(x => x.ReportOnly());
+```
+
+Your logs stay the same. For each value that would be redacted, Redactly adds one warning in the log category `Redactly`:
+
+```text
+Redactly would redact CustomerEmail as Redactly.PersonalData:Email in MyApp.OrderService: Sent to [{CustomerEmail}]
+```
+
+Use the warnings to find names that need `Except`, `For` or `RedactPlaceholder`. Then remove `ReportOnly()`.
+
+- **Nothing is redacted in this mode.** Sensitive data stays in your logs. Only the warnings leave the value out.
+- **A warning appears when a log statement is executed.** Log statements that are disabled, or that never ran, are missing from the report.
+- **Each value is reported once per log statement**, until the application restarts. The report stops after 1,000 findings.
+- **The items of a LINQ query are not checked**, because reading them could change what your application does. Lists, arrays and dictionaries are checked.
+
 ## Mark your own sensitive data
 
 Use attributes when a name is not clear enough, or when the data is specific to your company.
@@ -268,7 +289,6 @@ Measured with BenchmarkDotNet on .NET 10, using a short run and a log provider t
 
 **Later**
 
-- A report mode that shows what would be redacted, without changing the logs.
 - Recognition of personal data by value, such as an IBAN or email address inside a text.
 - A package for FluentValidation, which exposes rejected values through `AttemptedValue`.
 - An analyzer that warns about sensitive values in ordinary log calls.

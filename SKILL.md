@@ -47,6 +47,12 @@ Redact common personal data by name, without attributes:
 builder.Logging.RedactPersonalData(x => x.Except(PersonalData.IpAddress));
 ```
 
+See what would be redacted in an existing application, without changing its logs:
+
+```csharp
+builder.Logging.RedactPersonalData(x => x.ReportOnly());
+```
+
 Mark a property of a type that you can't change, or use an attribute that already exists:
 
 ```csharp
@@ -58,6 +64,7 @@ builder.Logging.RedactLogStatements(x => x
 ## Pitfalls
 
 * `RedactPersonalData` does not redact generic names such as `Name`, `Address` and `UserId`. Register them if needed.
+* `ReportOnly` does not redact anything. Remove it after you have checked the warnings in the log category `Redactly`.
 * Call `RedactLogStatements` last. Methods such as `EnableRedaction()` replace the logger factory.
 * Don't use interpolated strings in log statements. Redactly can't redact them.
 * A string under an unknown placeholder name is logged in full. Register the name or use `AsSensitive`.

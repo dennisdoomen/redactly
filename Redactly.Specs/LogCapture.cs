@@ -33,6 +33,11 @@ internal sealed class LogCapture : IDisposable
 
     public IReadOnlyList<string> Messages => provider.Messages;
 
+    /// <summary>
+    /// Gets the messages of the report mode.
+    /// </summary>
+    public IReadOnlyList<string> Report => provider.Report;
+
     public IReadOnlyList<string> Scopes => provider.Scopes;
 
     /// <summary>
@@ -56,7 +61,9 @@ internal sealed class LogCapture : IDisposable
 
         public List<string> Output { get; } = [];
 
-        public ILogger CreateLogger(string categoryName) => this;
+        public List<string> Report { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => categoryName == "Redactly" ? new ReportLogger(Report) : this;
 
         public void SetScopeProvider(IExternalScopeProvider scopeProvider) => this.scopeProvider = scopeProvider;
 
@@ -82,6 +89,17 @@ internal sealed class LogCapture : IDisposable
         public void Dispose()
         {
             // Nothing to dispose
+        }
+
+        private sealed class ReportLogger(List<string> report) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state)
+                where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+                Func<TState, Exception?, string> formatter) => report.Add(formatter(state, exception));
         }
 
         private static string Describe(object? state)

@@ -22,6 +22,7 @@ namespace Redactly
             where TAttribute : System.Attribute { }
         public Redactly.LogRedactionOptions RedactPlaceholder(string name, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
         public Redactly.LogRedactionOptions RedactPlaceholdersFrom(System.Reflection.Assembly assembly) { }
+        public Redactly.LogRedactionOptions ReportOnly() { }
     }
     public static class LoggingBuilderExtensions
     {
