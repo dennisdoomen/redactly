@@ -26,13 +26,21 @@
       "enum": [
         "ApiChecks",
         "CalculateNugetVersion",
-        "CodeCoverage",
         "Compile",
         "Default",
+        "GenerateCodeCoverageReport",
         "Pack",
+        "PreparePackageReadme",
         "Push",
         "Restore",
-        "RunTests"
+        "RunBenchmarks",
+        "RunInspectCode",
+        "RunMutationTests",
+        "RunTests",
+        "ScanPackages",
+        "SmokeTestPackage",
+        "SonarBegin",
+        "SonarEnd"
       ]
     },
     "Verbosity": {
@@ -42,7 +50,8 @@
         "Verbose",
         "Normal",
         "Minimal",
-        "Quiet"
+        "Quiet",
+        "Information"
       ]
     },
     "FalloutBuild": {
@@ -61,7 +70,7 @@
         },
         "NoLogo": {
           "type": "boolean",
-          "description": "Disables displaying the NUKE logo"
+          "description": "Disables displaying the Fallout logo"
         },
         "Partition": {
           "type": "string",
@@ -99,6 +108,13 @@
         "Verbosity": {
           "description": "Logging verbosity during build execution. Default is 'Normal'",
           "$ref": "#/definitions/Verbosity"
+        },
+        "BuildProjectFile": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "description": "Path to the build project (.csproj) relative to the repository root. Defaults to 'build/_build.csproj' when unset. Read by the Fallout global tool's in-tool runner."
         }
       }
     }
@@ -106,22 +122,44 @@
   "allOf": [
     {
       "properties": {
+        "BenchmarkFilter": {
+          "type": "string",
+          "description": "The filter that selects the benchmarks to run - Default is '*' (all benchmarks)"
+        },
         "Configuration": {
           "type": "string",
-          "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)",
           "enum": [
             "Debug",
             "Release"
-          ]
+          ],
+          "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)"
         },
-        "NuGetApiKey": {
+        "GitHubApiKey": {
           "type": "string",
-          "description": "The key to push to Nuget",
-          "default": "Secrets must be entered via 'nuke :secrets [profile]'"
+          "description": "The key to use for scanning packages on GitHub",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
+        },
+        "NugetArtifactsApiKey": {
+          "type": "string",
+          "description": "The API key used to push to the NuGet artifacts API. For nuget.org in CI, this is the short-lived key from NuGet Trusted Publishing (NuGet/login), not a stored secret",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
+        },
+        "NugetArtifactsApiUri": {
+          "type": "string",
+          "description": "Set the URI specifying the location of the NuGet artifacts API, which is used to publish packages generated during the build process"
         },
         "Solution": {
           "type": "string",
           "description": "Path to a solution file that is automatically loaded"
+        },
+        "SonarHostUrl": {
+          "type": "string",
+          "description": "The URL of the SonarQube/SonarCloud server to analyze against"
+        },
+        "SonarToken": {
+          "type": "string",
+          "description": "The token used to authenticate with SonarCloud. Leave empty to skip SonarCloud analysis entirely",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
         }
       }
     },
