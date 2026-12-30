@@ -110,6 +110,19 @@ public class PersonalDataSpecs
         }
 
         [Fact]
+        public void A_property_that_an_interface_inherits_from_another_interface_is_recognized()
+        {
+            // Arrange
+            using LogCapture log = CapturePersonalData();
+
+            // Act
+            log.Logger.LogInformation("{Message}", new ContactMessage(new Contact<int>(12, Secret)));
+
+            // Assert
+            log.AllOutput.Should().Contain("Email = [redacted]").And.NotContain(Secret);
+        }
+
+        [Fact]
         public void A_scope_is_redacted()
         {
             // Arrange
@@ -407,6 +420,27 @@ public class PersonalDataSpecs
     private interface IHasRemark
     {
         string Remark { get; }
+    }
+
+    private interface IHasEmail
+    {
+        string Email { get; }
+    }
+
+    private interface IContact : IHasEmail
+    {
+        int Id { get; }
+    }
+
+    private sealed record ContactMessage(IContact Sender);
+
+    /// <summary>
+    /// Is generic, because Redactly can't find such a class based on the interface. The same applies to a class in another
+    /// assembly.
+    /// </summary>
+    private sealed record Contact<T>(T Key, string Email) : IContact
+    {
+        public int Id => 1;
     }
 
     private sealed record Customer(int Id, string Email, DateTime BirthDate);

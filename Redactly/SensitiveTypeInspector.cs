@@ -4,6 +4,7 @@ using System.Collections.Frozen;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
+using Reflectify;
 
 namespace Redactly;
 
@@ -42,9 +43,6 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
 
     public SensitiveType Inspect(Type type) =>
         types.TryGetValue(type, out SensitiveType? result) ? result : types.GetOrAdd(type, Build);
-
-    public static bool IsKeyValuePair(Type type) =>
-        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
 
     private static FrozenDictionary<string, DataClassification> GetRegisteredNames(LogRedactionOptions options)
     {
@@ -143,8 +141,9 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             return [];
         }
 
-        return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(property => property.CanRead && property.GetIndexParameters().Length == 0)
+        // Unlike Type.GetProperties(), this includes the properties that an interface inherits from another interface
+        return type.GetProperties(MemberKind.Public)
+            .Where(property => property.CanRead)
             .Select(property => new SensitiveProperty(property, ClassifyProperty(property, options) ?? ClassifyName(property.Name)))
             .ToArray();
     }
@@ -155,7 +154,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// </summary>
     private bool MayContainSensitiveData(Type declaredType, HashSet<Type> visited)
     {
-        Type type = Nullable.GetUnderlyingType(declaredType) ?? declaredType;
+        Type type = declaredType.NullableOrActualType();
         if (type == typeof(object) || type == typeof(ClassifiedValue))
         {
             return true;
@@ -191,7 +190,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             return type.GetGenericArguments().Any(argument => MayContainSensitiveData(argument, visited));
         }
 
-        if (IsKeyValuePair(type))
+        if (type.IsKeyValuePair())
         {
             // The key can be a registered name
             return HasNames || type.GetGenericArguments().Any(argument => MayContainSensitiveData(argument, visited));
@@ -219,7 +218,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             && MayContainSensitiveData(subtype, visited));
 
     private static bool IsContainer(Type type) => type != typeof(string)
-        && (typeof(IEnumerable).IsAssignableFrom(type) || typeof(ITuple).IsAssignableFrom(type) || IsKeyValuePair(type));
+        && (typeof(IEnumerable).IsAssignableFrom(type) || typeof(ITuple).IsAssignableFrom(type) || type.IsKeyValuePair());
 
     private bool IsLeaf(Type type) => type.IsPrimitive
         || type.IsEnum
