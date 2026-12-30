@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
+using Reflectify;
 
 namespace Redactly;
 
@@ -103,7 +104,7 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
             IDictionary dictionary => RedactDictionary(dictionary, classification, depth, path),
             IEnumerable items => RedactItems(items, classification, depth, path),
             ITuple tuple => RedactTuple(tuple, depth, path),
-            _ when SensitiveTypeInspector.IsKeyValuePair(value.GetType()) => RedactPair(value, depth, path),
+            _ when value.GetType().IsKeyValuePair() => RedactPair(value, depth, path),
             _ => RedactProperties(value, type, depth, path)
         };
     }

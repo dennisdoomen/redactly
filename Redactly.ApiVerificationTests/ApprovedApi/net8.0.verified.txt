@@ -16,11 +16,41 @@ namespace Redactly
     public sealed class LogRedactionOptions
     {
         public LogRedactionOptions() { }
+        public Redactly.LogRedactionOptions Except(Microsoft.Extensions.Compliance.Classification.DataClassification category) { }
+        public Redactly.LogRedactionOptions For<T>(System.Linq.Expressions.Expression<System.Func<T, object?>> property, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
+        public Redactly.LogRedactionOptions MapAttribute<TAttribute>(Microsoft.Extensions.Compliance.Classification.DataClassification classification)
+            where TAttribute : System.Attribute { }
         public Redactly.LogRedactionOptions RedactPlaceholder(string name, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
         public Redactly.LogRedactionOptions RedactPlaceholdersFrom(System.Reflection.Assembly assembly) { }
     }
     public static class LoggingBuilderExtensions
     {
         public static Microsoft.Extensions.Logging.ILoggingBuilder RedactLogStatements(this Microsoft.Extensions.Logging.ILoggingBuilder builder, System.Action<Redactly.LogRedactionOptions>? configure = null) { }
+        public static Microsoft.Extensions.Logging.ILoggingBuilder RedactPersonalData(this Microsoft.Extensions.Logging.ILoggingBuilder builder, System.Action<Redactly.LogRedactionOptions>? configure = null) { }
+    }
+    public static class PersonalData
+    {
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Address { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification BankAccount { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification BirthDate { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Email { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification IpAddress { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Location { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Name { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification NationalId { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification OnlineId { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification PaymentCard { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification PhoneNumber { get; }
+    }
+    public static class SpecialPersonalData
+    {
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Belief { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Biometric { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification EthnicOrigin { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Genetic { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification Health { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification PoliticalOpinion { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification SexualOrientation { get; }
+        public static Microsoft.Extensions.Compliance.Classification.DataClassification TradeUnionMembership { get; }
     }
 }

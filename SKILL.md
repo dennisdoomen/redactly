@@ -3,7 +3,7 @@ name: redactly
 description: >
   Helps write code that keeps sensitive data out of Microsoft.Extensions.Logging output with Redactly. Use this skill
   when code logs personal or financial data, marks properties with a DataClassificationAttribute, or calls
-  RedactLogStatements, RedactPlaceholder, RedactPlaceholdersFrom or AsSensitive.
+  RedactLogStatements, RedactPersonalData, RedactPlaceholder, RedactPlaceholdersFrom or AsSensitive.
 ---
 
 # Redactly
@@ -41,8 +41,23 @@ Mark a value when the placeholder name doesn't say what it is:
 logger.LogInformation("Invalid value {Value}", value.AsSensitive(Sensitive.Iban));
 ```
 
+Redact common personal data by name, without attributes:
+
+```csharp
+builder.Logging.RedactPersonalData(x => x.Except(PersonalData.IpAddress));
+```
+
+Mark a property of a type that you can't change, or use an attribute that already exists:
+
+```csharp
+builder.Logging.RedactLogStatements(x => x
+    .For<Customer>(c => c.Remark, PersonalData.Name)
+    .MapAttribute<MyPrivateAttribute>(PersonalData.Name));
+```
+
 ## Pitfalls
 
+* `RedactPersonalData` does not redact generic names such as `Name`, `Address` and `UserId`. Register them if needed.
 * Call `RedactLogStatements` last. Methods such as `EnableRedaction()` replace the logger factory.
 * Don't use interpolated strings in log statements. Redactly can't redact them.
 * A string under an unknown placeholder name is logged in full. Register the name or use `AsSensitive`.

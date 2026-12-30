@@ -1,14 +1,40 @@
+using System.Collections;
+using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Redactly;
 
 /// <summary>
-/// Defines which placeholder names contain sensitive data.
+/// Defines which values are sensitive.
 /// </summary>
+/// <remarks>
+/// A property uses the first match of: a rule from <see cref="For{T}"/>, an attribute, a name you registered, and a built-in
+/// name for personal data.
+/// </remarks>
 public sealed class LogRedactionOptions
 {
     internal Dictionary<string, DataClassification> Names { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    internal List<Assembly> Assemblies { get; } = [];
+
+    internal List<PropertyRule> PropertyRules { get; } = [];
+
+    internal List<KeyValuePair<Type, DataClassification>> MappedAttributes { get; } = [];
+
+    internal HashSet<DataClassification> ExcludedCategories { get; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the built-in names for personal data are used.
+    /// </summary>
+    internal bool UsePersonalDataNames { get; set; }
+
+    /// <summary>
+    /// Gets or sets the registration that wraps the logger factory, to prevent that it is wrapped twice.
+    /// </summary>
+    internal ServiceDescriptor? FactoryRegistration { get; set; }
 
     /// <summary>
     /// Redacts every value that is logged under the given name.
@@ -27,23 +53,73 @@ public sealed class LogRedactionOptions
     /// Uses the names of all marked properties in the assembly as placeholder names.
     /// </summary>
     /// <remarks>
-    /// Names that are already registered keep their classification.
+    /// This includes the properties that are marked with <see cref="For{T}"/> and <see cref="MapAttribute{TAttribute}"/>.
+    /// Names that are registered with <see cref="RedactPlaceholder"/> keep their classification.
     /// </remarks>
     public LogRedactionOptions RedactPlaceholdersFrom(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 
-        IEnumerable<PropertyInfo> properties = assembly.GetTypes()
-            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance));
+        Assemblies.Add(assembly);
+        return this;
+    }
 
-        foreach (PropertyInfo property in properties)
+    /// <summary>
+    /// Marks a property as sensitive without an attribute, for example because you can't change the type.
+    /// </summary>
+    /// <remarks>
+    /// The rule also applies to types that derive from <typeparamref name="T"/> or implement it.
+    /// </remarks>
+    /// <param name="property">The property to redact, such as <c>customer => customer.Email</c>.</param>
+    /// <param name="classification">The type of sensitive data, which determines the redactor.</param>
+    /// <exception cref="ArgumentException">
+    /// The expression is not a property of <typeparamref name="T"/>, or <typeparamref name="T"/> is a collection.
+    /// </exception>
+    public LogRedactionOptions For<T>(Expression<Func<T, object?>> property, DataClassification classification)
+    {
+        ArgumentNullException.ThrowIfNull(property);
+
+        if (typeof(IEnumerable).IsAssignableFrom(typeof(T)) || typeof(ITuple).IsAssignableFrom(typeof(T)))
         {
-            if (SensitiveTypeInspector.Classify(property) is { } classification)
-            {
-                Names.TryAdd(property.Name, classification);
-            }
+            throw new ArgumentException($"{typeof(T)} is a collection. Use its items instead.", nameof(property));
         }
 
+        PropertyRules.Add(new PropertyRule(typeof(T), GetPropertyName(property), classification));
         return this;
+    }
+
+    /// <summary>
+    /// Treats an attribute that you already use as a mark for sensitive data.
+    /// </summary>
+    /// <param name="classification">The type of sensitive data, which determines the redactor.</param>
+    public LogRedactionOptions MapAttribute<TAttribute>(DataClassification classification)
+        where TAttribute : Attribute
+    {
+        MappedAttributes.Add(new KeyValuePair<Type, DataClassification>(typeof(TAttribute), classification));
+        return this;
+    }
+
+    /// <summary>
+    /// Turns off the built-in names for a category, such as <see cref="PersonalData.IpAddress"/>.
+    /// </summary>
+    /// <remarks>
+    /// This does not affect attributes, rules or names that you registered yourself.
+    /// </remarks>
+    public LogRedactionOptions Except(DataClassification category)
+    {
+        ExcludedCategories.Add(category);
+        return this;
+    }
+
+    private static string GetPropertyName(LambdaExpression expression)
+    {
+        // Value types are converted to an object
+        Expression body = expression.Body is UnaryExpression { NodeType: ExpressionType.Convert } conversion
+            ? conversion.Operand
+            : expression.Body;
+
+        return body is MemberExpression { Member: PropertyInfo property, Expression: ParameterExpression }
+            ? property.Name
+            : throw new ArgumentException($"{expression} is not a property of {expression.Parameters[0].Type}.", nameof(expression));
     }
 }

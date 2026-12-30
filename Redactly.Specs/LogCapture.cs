@@ -13,12 +13,12 @@ internal sealed class LogCapture : IDisposable
     private readonly ServiceProvider services;
     private readonly CapturingProvider provider = new();
 
-    public LogCapture(Action<ILoggingBuilder>? configure = null)
+    public LogCapture(Action<ILoggingBuilder>? configure = null, Action<IRedactionBuilder>? configureRedaction = null)
     {
         configure ??= builder => builder.RedactLogStatements(x => x.RedactPlaceholder("Iban", Sensitive.Iban));
 
         services = new ServiceCollection()
-            .AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban))
+            .AddRedaction(configureRedaction ?? (x => x.SetRedactor<IbanRedactor>(Sensitive.Iban)))
             .AddLogging(builder =>
             {
                 builder.AddProvider(provider);
