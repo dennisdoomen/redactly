@@ -350,6 +350,8 @@ class Build : FalloutBuild
                 <Project Sdk="Microsoft.NET.Sdk">
                   <PropertyGroup>
                     <TargetFrameworks>{frameworks}</TargetFrameworks>
+                    <!-- Otherwise, MSBuild resolves framework references from the packages folder below this project -->
+                    <DefaultItemExcludes>$(DefaultItemExcludes);packages/**</DefaultItemExcludes>
                     <LangVersion>latest</LangVersion>
                   </PropertyGroup>
                   <ItemGroup>
