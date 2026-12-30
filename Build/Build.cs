@@ -251,7 +251,9 @@ class Build : FalloutBuild
 				.AddReports(TestResultsDirectory / "**/coverage.cobertura.xml")
                 .AddReportTypes(ReportTypes.lcov, ReportTypes.Html, ReportTypes.SonarQube)
                 .SetTargetDirectory(TestResultsDirectory / "reports")
-                .AddFileFilters("-*.g.cs"));
+                .AddFileFilters("-*.g.cs")
+                // Reflectify adds its source code to the project, but has its own specs
+                .AddFileFilters("-*Reflectify*"));
 
             string link = TestResultsDirectory / "reports" / "index.html";
             Information($"Code coverage report: \x1b]8;;file://{link.Replace('\\', '/')}\x1b\\{link}\x1b]8;;\x1b\\");
