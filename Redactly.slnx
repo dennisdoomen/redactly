@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Files/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="Build/_build.csproj">
+    <Build Project="false" />
+  </Project>
+  <Project Path="Redactly.ApiVerificationTests/Redactly.ApiVerificationTests.csproj" />
+  <Project Path="Redactly.Benchmarks/Redactly.Benchmarks.csproj" />
+  <Project Path="Redactly.Specs/Redactly.Specs.csproj" />
+  <Project Path="Redactly/Redactly.csproj" />
+</Solution>

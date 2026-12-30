@@ -1,7 +1,7 @@
 using System.Text;
 using BenchmarkDotNet.Attributes;
 
-namespace Discreet.Benchmarks;
+namespace Redactly.Benchmarks;
 
 /// <summary>
 /// An example benchmark that shows the basic setup. Replace it with benchmarks that exercise the hot paths of your library.

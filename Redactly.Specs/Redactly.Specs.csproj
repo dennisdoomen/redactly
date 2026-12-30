@@ -30,7 +30,7 @@
       </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Discreet\Discreet.csproj" />
+      <ProjectReference Include="..\Redactly\Redactly.csproj" />
     </ItemGroup>
 
 

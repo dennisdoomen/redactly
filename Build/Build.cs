@@ -149,7 +149,7 @@ class Build : FalloutBuild
         .DependsOn(Compile)
         .Executes(() =>
         {
-            var arguments = $"Discreet.slnx -o={ArtifactsDirectory / "CodeIssues.sarif"} --no-build --dotnetcoresdk=10.0.100";
+            var arguments = $"Redactly.slnx -o={ArtifactsDirectory / "CodeIssues.sarif"} --no-build --dotnetcoresdk=10.0.100";
 
             if (OperatingSystem.IsWindows())
             {
@@ -166,7 +166,7 @@ class Build : FalloutBuild
         .Executes(() =>
         {
             TestResultsDirectory.CreateOrCleanDirectory();
-            var project = Solution.GetProject("Discreet.Specs");
+            var project = Solution.GetProject("Redactly.Specs");
 
             DotNetTest(s => s
                 // We run tests in debug mode so that Fluent Assertions can show the names of variables
@@ -190,7 +190,7 @@ class Build : FalloutBuild
         .DependsOn(Compile)
         .Executes(() =>
         {
-            var project = Solution.GetProject("Discreet.ApiVerificationTests");
+            var project = Solution.GetProject("Redactly.ApiVerificationTests");
 
             DotNetTest(s => s
                 .SetConfiguration(Configuration)
@@ -211,7 +211,7 @@ class Build : FalloutBuild
         .Executes(() =>
         {
             DotNetRun(s => s
-                .SetProjectFile(Solution.GetProject("Discreet.Benchmarks"))
+                .SetProjectFile(Solution.GetProject("Redactly.Benchmarks"))
                 // BenchmarkDotNet refuses to run on non-optimized builds
                 .SetConfiguration(Configuration.Release)
                 .SetApplicationArguments("--filter", BenchmarkFilter, "--artifacts", BenchmarkResultsDirectory));
@@ -311,7 +311,7 @@ class Build : FalloutBuild
             });
 
             DotNetPack(s => s
-                .SetProject(Solution.GetProject("Discreet"))
+                .SetProject(Solution.GetProject("Redactly"))
                 .SetOutputDirectory(ArtifactsDirectory)
                 .SetConfiguration(Configuration)
                 .EnableNoBuild()
@@ -344,7 +344,7 @@ class Build : FalloutBuild
                 </configuration>
                 """);
 
-            var frameworks = string.Join(';', Solution.GetProject("Discreet").GetTargetFrameworks());
+            var frameworks = string.Join(';', Solution.GetProject("Redactly").GetTargetFrameworks());
 
             (smokeTestDirectory / "SmokeTest.csproj").WriteAllText($"""
                 <Project Sdk="Microsoft.NET.Sdk">
@@ -353,7 +353,7 @@ class Build : FalloutBuild
                     <LangVersion>latest</LangVersion>
                   </PropertyGroup>
                   <ItemGroup>
-                    <PackageReference Include="Discreet" Version="{SemVer}" />
+                    <PackageReference Include="Redactly" Version="{SemVer}" />
                   </ItemGroup>
                 </Project>
                 """);
@@ -361,7 +361,7 @@ class Build : FalloutBuild
             (smokeTestDirectory / "Consumer.cs").WriteAllText("""
                 public static class Consumer
                 {
-                    public static object Create() => new Discreet.MyClass();
+                    public static object Create() => new Redactly.MyClass();
                 }
                 """);
 

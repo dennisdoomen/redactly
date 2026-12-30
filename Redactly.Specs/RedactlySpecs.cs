@@ -1,9 +1,9 @@
 using FluentAssertions;
 using Xunit;
 
-namespace Discreet.Specs;
+namespace Redactly.Specs;
 
-public class DiscreetSpecs
+public class RedactlySpecs
 {
     // To group tests related to a certain API or capability and avoid having to use long test names
     public class Capability

@@ -4,11 +4,11 @@ contact_links:
     url: ../../security/advisories/new
     about: Report vulnerabilities privately instead of opening a public issue.
   - name: 📚 Documentation
-    url: https://github.com/dennisdoomen/discreet#readme
+    url: https://github.com/dennisdoomen/redactly#readme
     about: Read our comprehensive documentation.
   - name: ⭐ Sponsor Dennis Doomen
     url: https://github.com/sponsors/dennisdoomen
     about: Help the continued development.
   - name: 💬 Ask on Stack Overflow
-    url: https://stackoverflow.com/questions/tagged/Discreet
+    url: https://stackoverflow.com/questions/tagged/Redactly
     about: The best place for asking general purpose questions.

@@ -1,0 +1,45 @@
+<Project>
+
+  <!--
+    Copies SKILL.md and .gitignore from this package to .agents/skills/Redactly/ in the consuming repo root.
+    Uses InitializeSourceControlInformation (SourceLink) to locate the repo root.
+    Falls back to SolutionDir if the git root cannot be determined.
+    Falls back to the directory containing the nearest AGENTS.md file found above the project file.
+    Silently skips if the base directory cannot be determined.
+    Opt-out: set <RedactlySkill>false</RedactlySkill> in your project or Directory.Build.props.
+  -->
+  <Target Name="CopyRedactlySkill"
+          BeforeTargets="PrepareForBuild"
+          DependsOnTargets="InitializeSourceControlInformation"
+          Condition="'$(RedactlySkill)' != 'false'">
+
+    <ItemGroup>
+      <_RedactlySkillSourceRoot Include="@(SourceRoot -> WithMetadataValue('SourceControl', 'git'))" />
+    </ItemGroup>
+
+    <PropertyGroup>
+      <_RedactlySkillRepoRoot>@(_RedactlySkillSourceRoot)</_RedactlySkillRepoRoot>
+      <_RedactlySkillRepoRoot Condition="'$(_RedactlySkillRepoRoot)' == '' and '$(SolutionDir)' != '' and '$(SolutionDir)' != '*Undefined*'">$(SolutionDir)</_RedactlySkillRepoRoot>
+      <_RedactlySkillAgentsMd Condition="'$(_RedactlySkillRepoRoot)' == ''">$([MSBuild]::GetPathOfFileAbove('AGENTS.md', '$(MSBuildProjectDirectory)'))</_RedactlySkillAgentsMd>
+      <_RedactlySkillRepoRoot Condition="'$(_RedactlySkillRepoRoot)' == '' and '$(_RedactlySkillAgentsMd)' != ''">$([System.IO.Path]::GetDirectoryName('$(_RedactlySkillAgentsMd)'))\</_RedactlySkillRepoRoot>
+    </PropertyGroup>
+
+    <MakeDir Directories="$(_RedactlySkillRepoRoot).agents\skills\Redactly"
+             Condition="'$(_RedactlySkillRepoRoot)' != '' and Exists('$(MSBuildThisFileDirectory)..\skills\Redactly\SKILL.md')"
+             ContinueOnError="true" />
+
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\skills\Redactly\SKILL.md"
+          DestinationFiles="$(_RedactlySkillRepoRoot).agents\skills\Redactly\SKILL.md"
+          SkipUnchangedFiles="true"
+          Condition="'$(_RedactlySkillRepoRoot)' != '' and Exists('$(MSBuildThisFileDirectory)..\skills\Redactly\SKILL.md')"
+          ContinueOnError="true" />
+
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\skills\Redactly\.gitignore"
+          DestinationFiles="$(_RedactlySkillRepoRoot).agents\skills\Redactly\.gitignore"
+          SkipUnchangedFiles="true"
+          Condition="'$(_RedactlySkillRepoRoot)' != '' and Exists('$(MSBuildThisFileDirectory)..\skills\Redactly\.gitignore')"
+          ContinueOnError="true" />
+
+  </Target>
+
+</Project>

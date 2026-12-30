@@ -16,9 +16,9 @@ updates:
     directories:
       - "/"
       - "/Build"
-      - "/Discreet.Specs"
-      - "/Discreet.ApiVerificationTests"
-      - "/Discreet.Benchmarks"
+      - "/Redactly.Specs"
+      - "/Redactly.ApiVerificationTests"
+      - "/Redactly.Benchmarks"
     schedule:
       interval: "cron"
       cronjob: "0 16 1,15 * *"
@@ -35,7 +35,7 @@ updates:
   # private PolySharp development dependency is allowed through.
   # Keep this list free of the packages your library exposes to consumers.
   - package-ecosystem: "nuget"
-    directory: "/Discreet"
+    directory: "/Redactly"
     allow:
       - dependency-name: "PolySharp"
     schedule:

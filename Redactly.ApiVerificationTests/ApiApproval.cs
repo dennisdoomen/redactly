@@ -12,7 +12,7 @@ using Pathy;
 using PublicApiGenerator;
 using Xunit;
 
-namespace Discreet.ApiVerificationTests;
+namespace Redactly.ApiVerificationTests;
 
 public class ApiApproval
 {
@@ -23,7 +23,7 @@ public class ApiApproval
     public void ApproveApi(string framework)
     {
         var configuration = typeof(ApiApproval).Assembly.GetCustomAttribute<AssemblyConfigurationAttribute>()!.Configuration;
-        var assemblyFile = SourcePath / "Discreet" / "bin" / configuration / framework / "Discreet.dll";
+        var assemblyFile = SourcePath / "Redactly" / "bin" / configuration / framework / "Redactly.dll";
         var assembly = Assembly.LoadFile(assemblyFile);
         var publicApi = Normalize(assembly.GeneratePublicApi(options: null));
 
@@ -78,7 +78,7 @@ public class ApiApproval
     {
         public TargetFrameworksTheoryData()
         {
-            var csproj = SourcePath / "Discreet" / "Discreet.csproj";
+            var csproj = SourcePath / "Redactly" / "Redactly.csproj";
             var project = XDocument.Load(csproj);
             var targetFrameworks = project.XPathSelectElement("/Project/PropertyGroup/TargetFrameworks")
                 ?? project.XPathSelectElement("/Project/PropertyGroup/TargetFramework");

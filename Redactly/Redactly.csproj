@@ -17,14 +17,14 @@
     <PackageDescription>
       Applies redaction attributes from Microsoft.Extensions.Compliance to ordinary Microsoft.Extensions.Logging log statements.
     </PackageDescription>
-    <PackageProjectUrl>https://github.com/dennisdoomen/discreet</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/dennisdoomen/discreet</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/dennisdoomen/redactly</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/dennisdoomen/redactly</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>logging;redaction;compliance;privacy;MEL</PackageTags>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageIcon>PackageIcon.png</PackageIcon>
     <PackageReadmeFile>Readme.md</PackageReadmeFile>
-    <PackageReleaseNotes>https://github.com/dennisdoomen/discreet/releases</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/dennisdoomen/redactly/releases</PackageReleaseNotes>
     <Copyright>Copyright 2026-$([System.DateTime]::Now.ToString(yyyy)) Dennis Doomen</Copyright>
   </PropertyGroup>
 
@@ -35,9 +35,9 @@
   </ItemGroup>
 
   <ItemGroup Label="AI coding skill">
-    <None Include="..\SKILL.md" Pack="true" Visible="false" PackagePath="skills/Discreet/SKILL.md" CopyToOutputDirectory="Never" />
-    <None Include="..\skill.gitignore" Pack="true" Visible="false" PackagePath="skills/Discreet/.gitignore" CopyToOutputDirectory="Never" />
-    <None Include="..\Discreet.targets" Pack="true" Visible="false" PackagePath="buildTransitive/Discreet.targets" CopyToOutputDirectory="Never" />
+    <None Include="..\SKILL.md" Pack="true" Visible="false" PackagePath="skills/Redactly/SKILL.md" CopyToOutputDirectory="Never" />
+    <None Include="..\skill.gitignore" Pack="true" Visible="false" PackagePath="skills/Redactly/.gitignore" CopyToOutputDirectory="Never" />
+    <None Include="..\Redactly.targets" Pack="true" Visible="false" PackagePath="buildTransitive/Redactly.targets" CopyToOutputDirectory="Never" />
   </ItemGroup>
 
   <ItemGroup Label="Polyfills">
@@ -54,7 +54,7 @@
 
   <ItemGroup Label="Internals visible to">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
-      <_Parameter1>Discreet.Specs</_Parameter1>
+      <_Parameter1>Redactly.Specs</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>
 

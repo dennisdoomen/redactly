@@ -1,4 +1,4 @@
-namespace Discreet;
+namespace Redactly;
 
 public class MyClass
 {

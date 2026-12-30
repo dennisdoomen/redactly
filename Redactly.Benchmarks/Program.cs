@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Running;
 
-namespace Discreet.Benchmarks;
+namespace Redactly.Benchmarks;
 
 internal static class Program
 {

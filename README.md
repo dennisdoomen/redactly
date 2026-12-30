@@ -1,6 +1,6 @@
 <h1 align="center">
   <br>
-  Discreet
+  Redactly
   <br>
 </h1>
 
@@ -10,17 +10,17 @@
 
 <div align="center">
 
-[![](https://img.shields.io/github/actions/workflow/status/dennisdoomen/discreet/build.yml?branch=main)](https://github.com/dennisdoomen/discreet/actions?query=branch%3amain)
-[![Coverage](https://dennisdoomen.github.io/discreet/coverage.svg)](https://github.com/dennisdoomen/discreet/actions?query=branch%3amain)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dennisdoomen_discreet&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dennisdoomen_discreet)
-[![](https://img.shields.io/github/release/dennisdoomen/discreet.svg?label=latest%20release&color=007edf)](https://github.com/dennisdoomen/discreet/releases/latest)
-[![](https://img.shields.io/nuget/dt/discreet.svg?label=downloads&color=007edf&logo=nuget)](https://www.nuget.org/packages/discreet)
-[![](https://img.shields.io/librariesio/dependents/nuget/discreet.svg?label=dependent%20libraries)](https://libraries.io/nuget/discreet)
-![GitHub Repo stars](https://img.shields.io/github/stars/dennisdoomen/discreet?style=flat)
-[![GitHub contributors](https://img.shields.io/github/contributors/dennisdoomen/discreet)](https://github.com/dennisdoomen/discreet/graphs/contributors)
-[![GitHub last commit](https://img.shields.io/github/last-commit/dennisdoomen/discreet)](https://github.com/dennisdoomen/discreet)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/dennisdoomen/discreet)](https://github.com/dennisdoomen/discreet/graphs/commit-activity)
-[![open issues](https://img.shields.io/github/issues/dennisdoomen/discreet)](https://github.com/dennisdoomen/discreet/issues)
+[![](https://img.shields.io/github/actions/workflow/status/dennisdoomen/redactly/build.yml?branch=main)](https://github.com/dennisdoomen/redactly/actions?query=branch%3amain)
+[![Coverage](https://dennisdoomen.github.io/redactly/coverage.svg)](https://github.com/dennisdoomen/redactly/actions?query=branch%3amain)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dennisdoomen_redactly&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dennisdoomen_redactly)
+[![](https://img.shields.io/github/release/dennisdoomen/redactly.svg?label=latest%20release&color=007edf)](https://github.com/dennisdoomen/redactly/releases/latest)
+[![](https://img.shields.io/nuget/dt/redactly.svg?label=downloads&color=007edf&logo=nuget)](https://www.nuget.org/packages/redactly)
+[![](https://img.shields.io/librariesio/dependents/nuget/redactly.svg?label=dependent%20libraries)](https://libraries.io/nuget/redactly)
+![GitHub Repo stars](https://img.shields.io/github/stars/dennisdoomen/redactly?style=flat)
+[![GitHub contributors](https://img.shields.io/github/contributors/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly/graphs/contributors)
+[![GitHub last commit](https://img.shields.io/github/last-commit/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly)
+[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly/graphs/commit-activity)
+[![open issues](https://img.shields.io/github/issues/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly/issues)
 ![Static Badge](https://img.shields.io/badge/4.7%2C_8.0%2C_netstandard2.0%2C_netstandard2.1-dummy?label=dotnet&color=%235027d5)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://makeapullrequest.com)
 ![](https://img.shields.io/badge/release%20strategy-githubflow-orange.svg)
@@ -57,7 +57,7 @@ The template makes a lot of assumptions, so after generating the project, there'
 * Optionally enable [SonarCloud](https://sonarcloud.io) analysis: create a project on sonarcloud.io for this repository, then add a `SONAR_TOKEN` secret to the GitHub repository. The build silently skips SonarCloud analysis when this secret isn't set.
 * Optionally publish to nuget.org with [Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing): add a trusted publishing policy on nuget.org for this repository and the `build.yml` workflow, then add your nuget.org user name as the repository variable `NUGET_USER`. No API key secret is needed.
 * Determine if you want to use API verification against snapshots
-* Replace the example benchmark in `Discreet.Benchmarks` with benchmarks for your library and run them using `build.ps1 RunBenchmarks`
+* Replace the example benchmark in `Redactly.Benchmarks` with benchmarks for your library and run them using `build.ps1 RunBenchmarks`
 * Run `build.ps1 RunMutationTests` to see how well your tests catch bugs, and tighten the thresholds in `stryker-config.json` over time
 * Study the Fallout `build.cs` file or invoking it through `build.ps1 -plan` to see how it works
 * See if all dependencies are up-to-date
@@ -80,7 +80,7 @@ The template makes a lot of assumptions, so after generating the project, there'
 ### What's this?
 
 Add stuff like:
-* Discreet offers
+* Redactly offers
 * what .NET, C# other versions of dependencies it supports
 
 ### What's so special about that?
@@ -106,7 +106,7 @@ Some example code showing your library
 
 The NuGet package of this library includes a skill file (`SKILL.md`) that explains to AI coding agents how to use the library. The file `SKILL.md` in the root of this repository is the source of that skill.
 
-During the build of a project that uses the package, the file is copied to `.agents/skills/Discreet/SKILL.md` in the root of the repository of that project. A `.gitignore` file is copied with it, so the copy is never committed. The build finds the root of the repository in this order:
+During the build of a project that uses the package, the file is copied to `.agents/skills/Redactly/SKILL.md` in the root of the repository of that project. A `.gitignore` file is copied with it, so the copy is never committed. The build finds the root of the repository in this order:
 
 1. The Git root, found through SourceLink.
 2. The `SolutionDir` property.
@@ -117,23 +117,23 @@ If none of these is found, the copy is silently skipped.
 To stop the copy, set this property in your project file or in `Directory.Build.props`:
 
 ```xml
-<DiscreetSkill>false</DiscreetSkill>
+<RedactlySkill>false</RedactlySkill>
 ```
 
 The mechanism uses three files:
 
 * `SKILL.md`: the skill itself. Replace the placeholder text and examples.
 * `skill.gitignore`: packed as the `.gitignore` file of the generated skill folder.
-* `Discreet.targets`: packed as a `buildTransitive` MSBuild file, which does the copy.
+* `Redactly.targets`: packed as a `buildTransitive` MSBuild file, which does the copy.
 
 > [!NOTE]
 > MSBuild names cannot contain dots. If the library name contains dots, they are replaced by underscores in the property name. For `Acme.Widgets` the property is `Acme_WidgetsSkill`.
 
 ## Download
 
-This library is available as [a NuGet package](https://www.nuget.org/packages/discreet) on https://nuget.org. To install it, use the following command-line:
+This library is available as [a NuGet package](https://www.nuget.org/packages/redactly) on https://nuget.org. To install it, use the following command-line:
 
-  `dotnet add package discreet`
+  `dotnet add package redactly`
 
 
 ## Building
@@ -158,8 +158,8 @@ Your contributions are always welcome! Please have a look at the [contribution g
 
 Previous contributors include:
 
-<a href="https://github.com/dennisdoomen/discreet/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=dennisdoomen/discreet" alt="contrib.rocks image" />
+<a href="https://github.com/dennisdoomen/redactly/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=dennisdoomen/redactly" alt="contrib.rocks image" />
 </a>
 
 (Made with [contrib.rocks](https://contrib.rocks))
