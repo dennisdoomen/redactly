@@ -15,7 +15,7 @@ internal sealed class LogCapture : IDisposable
 
     public LogCapture(Action<ILoggingBuilder>? configure = null, Action<IRedactionBuilder>? configureRedaction = null)
     {
-        configure ??= builder => builder.RedactLogStatements(x => x.RedactPlaceholder("Iban", Sensitive.Iban));
+        configure ??= builder => builder.RedactLogStatements(x => x.RedactName("Iban", Sensitive.Iban));
 
         services = new ServiceCollection()
             .AddRedaction(configureRedaction ?? (x => x.SetRedactor<IbanRedactor>(Sensitive.Iban)))

@@ -197,7 +197,7 @@ public class ReportModeSpecs
         public void Values_that_would_not_be_redacted_are_not_reported()
         {
             // Arrange
-            using LogCapture log = CaptureReport(x => x.Except(PersonalData.IpAddress));
+            using LogCapture log = CaptureReport(x => x.ExceptBuiltInNames(PersonalData.IpAddress));
 
             // Act
             log.Logger.LogInformation("{IpAddress} {Email} {Id}", "127.0.0.1", null, 12);

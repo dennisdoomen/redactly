@@ -1,4 +1,6 @@
 using System.Net;
+using System.Reflection;
+using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -158,7 +160,7 @@ public class PersonalDataSpecs
         public void A_category_can_be_turned_off()
         {
             // Arrange
-            using LogCapture log = CapturePersonalData(x => x.Except(PersonalData.IpAddress));
+            using LogCapture log = CapturePersonalData(x => x.ExceptBuiltInNames(PersonalData.IpAddress));
 
             // Act
             log.Logger.LogInformation("{IpAddress} {Email}", IPAddress.Loopback, Secret);
@@ -187,7 +189,7 @@ public class PersonalDataSpecs
         public void A_property_can_be_marked_without_an_attribute()
         {
             // Arrange
-            using LogCapture log = CapturePersonalData(x => x.For<Order>(order => order.Remark, PersonalData.Name));
+            using LogCapture log = CapturePersonalData(x => x.RedactProperty<Order>(order => order.Remark, PersonalData.Name));
 
             // Act
             log.Logger.LogInformation("{Order}", new Order(12, Secret));
@@ -201,7 +203,7 @@ public class PersonalDataSpecs
         public void A_property_with_a_value_type_can_be_marked()
         {
             // Arrange
-            using LogCapture log = CapturePersonalData(x => x.For<Order>(order => order.Number, PersonalData.OnlineId));
+            using LogCapture log = CapturePersonalData(x => x.RedactProperty<Order>(order => order.Number, PersonalData.OnlineId));
 
             // Act
             log.Logger.LogInformation("{Order}", new Order(12, "abc"));
@@ -214,7 +216,7 @@ public class PersonalDataSpecs
         public void A_rule_for_an_interface_applies_to_its_implementations()
         {
             // Arrange
-            using LogCapture log = CapturePersonalData(x => x.For<IHasRemark>(value => value.Remark, PersonalData.Name));
+            using LogCapture log = CapturePersonalData(x => x.RedactProperty<IHasRemark>(value => value.Remark, PersonalData.Name));
 
             // Act
             log.Logger.LogInformation("{Order}", new Order(12, Secret));
@@ -228,7 +230,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             using LogCapture log = CapturePersonalData(x => x
-                .For<NetworkCredential>(credential => credential.Domain, PersonalData.OnlineId));
+                .RedactProperty<NetworkCredential>(credential => credential.Domain, PersonalData.OnlineId));
 
             // Act
             log.Logger.LogInformation("{Credential}", new NetworkCredential("user", "password", Secret));
@@ -243,7 +245,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             using var log = new LogCapture(
-                builder => builder.RedactLogStatements(x => x.For<Marked>(value => value.Code, Sensitive.Iban)));
+                builder => builder.RedactLogStatements(x => x.RedactProperty<Marked>(value => value.Code, Sensitive.Iban)));
 
             // Act
             log.Logger.LogInformation("{Marked}", new Marked("NL99IBAN1234567890"));
@@ -257,8 +259,8 @@ public class PersonalDataSpecs
         {
             // Arrange
             using var log = new LogCapture(builder => builder.RedactLogStatements(x => x
-                .For<Marked>(value => value.Code, PersonalData.Name)
-                .For<Marked>(value => value.Code, Sensitive.Iban)));
+                .RedactProperty<Marked>(value => value.Code, PersonalData.Name)
+                .RedactProperty<Marked>(value => value.Code, Sensitive.Iban)));
 
             // Act
             log.Logger.LogInformation("{Marked}", new Marked("NL99IBAN1234567890"));
@@ -274,7 +276,7 @@ public class PersonalDataSpecs
             var options = new LogRedactionOptions();
 
             // Act
-            Action act = () => options.For<Order>(order => order.Remark.Length, PersonalData.Name);
+            Action act = () => options.RedactProperty<Order>(order => order.Remark.Length, PersonalData.Name);
 
             // Assert
             act.Should().Throw<ArgumentException>().WithMessage("*is not a property of*");
@@ -287,7 +289,7 @@ public class PersonalDataSpecs
             var options = new LogRedactionOptions();
 
             // Act
-            Action act = () => options.For<List<string>>(list => list.Count, PersonalData.Name);
+            Action act = () => options.RedactProperty<List<string>>(list => list.Count, PersonalData.Name);
 
             // Assert
             act.Should().Throw<ArgumentException>().WithMessage("*is a collection*");
@@ -331,9 +333,9 @@ public class PersonalDataSpecs
         {
             // Arrange
             using LogCapture log = CapturePersonalData(x => x
-                .RedactPlaceholdersFrom(typeof(PersonalDataSpecs).Assembly)
+                .RedactNamesFrom(typeof(PersonalDataSpecs).Assembly)
                 .MapAttribute<PrivateAttribute>(PersonalData.Name)
-                .For<Order>(order => order.Remark, PersonalData.Name));
+                .RedactProperty<Order>(order => order.Remark, PersonalData.Name));
 
             // Act
             log.Logger.LogInformation("{Value} {Remark} {Id}", Secret, Secret, 12);
@@ -356,6 +358,45 @@ public class PersonalDataSpecs
         }
     }
 
+    public class ReadyMadeAttributes
+    {
+        [Fact]
+        public void A_property_can_be_marked_without_defining_an_attribute()
+        {
+            // Arrange
+            using var log = new LogCapture(
+                builder => builder.RedactLogStatements(),
+                redaction => redaction
+                    .SetRedactor<IbanRedactor>(PersonalData.BankAccount)
+                    .SetFallbackRedactor<MarkingRedactor>());
+
+            // Act
+            log.Logger.LogInformation("{Patient}", new Patient("NL99IBAN1234567890", Secret, 12));
+
+            // Assert
+            log.Message.Should().Be("Patient { Account = NL99***, Remark = [redacted], Number = 12 }");
+            log.AllOutput.Should().NotContain(Secret);
+        }
+
+        [Theory]
+        [InlineData(typeof(PersonalData))]
+        [InlineData(typeof(SpecialPersonalData))]
+        public void Every_category_has_an_attribute(Type categories)
+        {
+            // Arrange
+            PropertyInfo[] properties = categories.GetProperties();
+
+            // Act
+            DataClassification[] actual = properties
+                .Select(property => categories.Assembly.GetType($"Redactly.{property.Name}DataAttribute", throwOnError: true)!)
+                .Select(type => ((DataClassificationAttribute)Activator.CreateInstance(type)!).Classification)
+                .ToArray();
+
+            // Assert
+            actual.Should().NotBeEmpty().And.Equal(properties.Select(property => (DataClassification)property.GetValue(null)!));
+        }
+    }
+
     public class Combinations
     {
         [Fact]
@@ -363,7 +404,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             using var log = new LogCapture(
-                builder => builder.RedactPersonalData(x => x.RedactPlaceholder("AccountIban", Sensitive.Iban)));
+                builder => builder.RedactPersonalData(x => x.RedactName("AccountIban", Sensitive.Iban)));
 
             // Act
             log.Logger.LogInformation("{AccountIban} [{Iban}]", "NL99IBAN1234567890", "NL99IBAN1234567890");
@@ -385,7 +426,7 @@ public class PersonalDataSpecs
                     builder.RedactPersonalData();
                 }
 
-                builder.RedactLogStatements(x => x.RedactPlaceholder("Code", Sensitive.Iban));
+                builder.RedactLogStatements(x => x.RedactName("Code", Sensitive.Iban));
 
                 if (!personalDataFirst)
                 {
@@ -446,6 +487,8 @@ public class PersonalDataSpecs
     private sealed record Customer(int Id, string Email, DateTime BirthDate);
 
     private sealed record Order(int Number, string Remark) : IHasRemark;
+
+    private sealed record Patient([BankAccountData] string Account, [HealthData] string Remark, int Number);
 
     private sealed record Marked([property: PersonalData] string Code);
 

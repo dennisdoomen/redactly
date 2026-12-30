@@ -2,32 +2,90 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Redactly.Specs")]
 namespace Redactly
 {
-    public sealed class ClassifiedValue : System.IEquatable<Redactly.ClassifiedValue>
+    public sealed class AddressDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
     {
-        public ClassifiedValue(object? Value, Microsoft.Extensions.Compliance.Classification.DataClassification Classification) { }
-        public Microsoft.Extensions.Compliance.Classification.DataClassification Classification { get; init; }
-        public object? Value { get; init; }
+        public AddressDataAttribute() { }
+    }
+    public sealed class BankAccountDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public BankAccountDataAttribute() { }
+    }
+    public sealed class BeliefDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public BeliefDataAttribute() { }
+    }
+    public sealed class BiometricDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public BiometricDataAttribute() { }
+    }
+    public sealed class BirthDateDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public BirthDateDataAttribute() { }
+    }
+    public sealed class ClassifiedValue
+    {
+        public Microsoft.Extensions.Compliance.Classification.DataClassification Classification { get; }
         public override string ToString() { }
     }
     public static class ClassifiedValueExtensions
     {
         public static Redactly.ClassifiedValue AsSensitive(this object? value, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
     }
+    public sealed class EmailDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public EmailDataAttribute() { }
+    }
+    public sealed class EthnicOriginDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public EthnicOriginDataAttribute() { }
+    }
+    public sealed class GeneticDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public GeneticDataAttribute() { }
+    }
+    public sealed class HealthDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public HealthDataAttribute() { }
+    }
+    public sealed class IpAddressDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public IpAddressDataAttribute() { }
+    }
+    public sealed class LocationDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public LocationDataAttribute() { }
+    }
     public sealed class LogRedactionOptions
     {
         public LogRedactionOptions() { }
-        public Redactly.LogRedactionOptions Except(Microsoft.Extensions.Compliance.Classification.DataClassification category) { }
-        public Redactly.LogRedactionOptions For<T>(System.Linq.Expressions.Expression<System.Func<T, object?>> property, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
+        public Redactly.LogRedactionOptions ExceptBuiltInNames(Microsoft.Extensions.Compliance.Classification.DataClassification category) { }
         public Redactly.LogRedactionOptions MapAttribute<TAttribute>(Microsoft.Extensions.Compliance.Classification.DataClassification classification)
             where TAttribute : System.Attribute { }
-        public Redactly.LogRedactionOptions RedactPlaceholder(string name, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
-        public Redactly.LogRedactionOptions RedactPlaceholdersFrom(System.Reflection.Assembly assembly) { }
+        public Redactly.LogRedactionOptions RedactName(string name, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
+        public Redactly.LogRedactionOptions RedactNamesFrom(System.Reflection.Assembly assembly) { }
+        public Redactly.LogRedactionOptions RedactProperty<T>(System.Linq.Expressions.Expression<System.Func<T, object?>> property, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
         public Redactly.LogRedactionOptions ReportOnly() { }
     }
     public static class LoggingBuilderExtensions
     {
         public static Microsoft.Extensions.Logging.ILoggingBuilder RedactLogStatements(this Microsoft.Extensions.Logging.ILoggingBuilder builder, System.Action<Redactly.LogRedactionOptions>? configure = null) { }
         public static Microsoft.Extensions.Logging.ILoggingBuilder RedactPersonalData(this Microsoft.Extensions.Logging.ILoggingBuilder builder, System.Action<Redactly.LogRedactionOptions>? configure = null) { }
+    }
+    public sealed class NameDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public NameDataAttribute() { }
+    }
+    public sealed class NationalIdDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public NationalIdDataAttribute() { }
+    }
+    public sealed class OnlineIdDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public OnlineIdDataAttribute() { }
+    }
+    public sealed class PaymentCardDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public PaymentCardDataAttribute() { }
     }
     public static class PersonalData
     {
@@ -43,6 +101,18 @@ namespace Redactly
         public static Microsoft.Extensions.Compliance.Classification.DataClassification PaymentCard { get; }
         public static Microsoft.Extensions.Compliance.Classification.DataClassification PhoneNumber { get; }
     }
+    public sealed class PhoneNumberDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public PhoneNumberDataAttribute() { }
+    }
+    public sealed class PoliticalOpinionDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public PoliticalOpinionDataAttribute() { }
+    }
+    public sealed class SexualOrientationDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public SexualOrientationDataAttribute() { }
+    }
     public static class SpecialPersonalData
     {
         public static Microsoft.Extensions.Compliance.Classification.DataClassification Belief { get; }
@@ -53,5 +123,9 @@ namespace Redactly
         public static Microsoft.Extensions.Compliance.Classification.DataClassification PoliticalOpinion { get; }
         public static Microsoft.Extensions.Compliance.Classification.DataClassification SexualOrientation { get; }
         public static Microsoft.Extensions.Compliance.Classification.DataClassification TradeUnionMembership { get; }
+    }
+    public sealed class TradeUnionMembershipDataAttribute : Microsoft.Extensions.Compliance.Classification.DataClassificationAttribute
+    {
+        public TradeUnionMembershipDataAttribute() { }
     }
 }

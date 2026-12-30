@@ -3,7 +3,7 @@ name: redactly
 description: >
   Helps write code that keeps sensitive data out of Microsoft.Extensions.Logging output with Redactly. Use this skill
   when code logs personal or financial data, marks properties with a DataClassificationAttribute, or calls
-  RedactLogStatements, RedactPersonalData, RedactPlaceholder, RedactPlaceholdersFrom or AsSensitive.
+  RedactLogStatements, RedactPersonalData, RedactName, RedactNamesFrom or AsSensitive.
 ---
 
 # Redactly
@@ -16,12 +16,18 @@ Redactly applies the attributes and redactors of `Microsoft.Extensions.Complianc
 builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban));
 
 // Keep this after all other logging registrations
-builder.Logging.RedactLogStatements(x => x.RedactPlaceholdersFrom(typeof(Payment).Assembly));
+builder.Logging.RedactLogStatements(x => x.RedactNamesFrom(typeof(Payment).Assembly));
 ```
 
 ## Common tasks
 
-Mark a property with your own subclass of `DataClassificationAttribute`:
+Mark a property with a ready-made attribute. There is one for each category in `PersonalData` and `SpecialPersonalData`:
+
+```csharp
+public record Patient([BankAccountData] string Account, [HealthData] string Remark);
+```
+
+Or use your own subclass of `DataClassificationAttribute`:
 
 ```csharp
 public record Payment([IbanData] string Iban, decimal Amount);
@@ -32,7 +38,7 @@ logger.LogInformation("Received {Payment}", payment);
 Redact every value that is logged under a name:
 
 ```csharp
-builder.Logging.RedactLogStatements(x => x.RedactPlaceholder("AccountNumber", Sensitive.Iban));
+builder.Logging.RedactLogStatements(x => x.RedactName("AccountNumber", Sensitive.Iban));
 ```
 
 Mark a value when the placeholder name doesn't say what it is:
@@ -44,7 +50,7 @@ logger.LogInformation("Invalid value {Value}", value.AsSensitive(Sensitive.Iban)
 Redact common personal data by name, without attributes:
 
 ```csharp
-builder.Logging.RedactPersonalData(x => x.Except(PersonalData.IpAddress));
+builder.Logging.RedactPersonalData(x => x.ExceptBuiltInNames(PersonalData.IpAddress));
 ```
 
 See what would be redacted in an existing application, without changing its logs:
@@ -57,7 +63,7 @@ Mark a property of a type that you can't change, or use an attribute that alread
 
 ```csharp
 builder.Logging.RedactLogStatements(x => x
-    .For<Customer>(c => c.Remark, PersonalData.Name)
+    .RedactProperty<Customer>(c => c.Remark, PersonalData.Name)
     .MapAttribute<MyPrivateAttribute>(PersonalData.Name));
 ```
 
