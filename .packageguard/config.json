@@ -22,6 +22,14 @@
                 "npm": 14,
                 "nuget": 3
             }
-        }
+        },
+        "RiskExceptions": [
+            {
+                "package": "YamlDotNet",
+                "versions": "[16.3.0]",
+                "reason": "Only used by the build script, through Fallout. It is not part of the Redactly package.",
+                "expiresOn": "2027-03-31"
+            }
+        ]
     }
 }
