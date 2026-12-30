@@ -1,0 +1,11 @@
+[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/dennisdoomen/discreet")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Discreet.Specs")]
+namespace Discreet
+{
+    public class MyClass
+    {
+        public MyClass() { }
+        public string Prefix { get; set; }
+        public string Greet(string name) { }
+    }
+}

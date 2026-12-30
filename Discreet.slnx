@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Files/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="Build/_build.csproj">
+    <Build Project="false" />
+  </Project>
+  <Project Path="Discreet.ApiVerificationTests/Discreet.ApiVerificationTests.csproj" />
+  <Project Path="Discreet.Benchmarks/Discreet.Benchmarks.csproj" />
+  <Project Path="Discreet.Specs/Discreet.Specs.csproj" />
+  <Project Path="Discreet/Discreet.csproj" />
+</Solution>

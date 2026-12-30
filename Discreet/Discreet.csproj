@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;netstandard2.1;net47;net10.0</TargetFrameworks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Nullable>enable</Nullable>
+    <LangVersion>default</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+    <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package info">
+    <Authors>Dennis Doomen</Authors>
+    <PackageDescription>
+      Applies redaction attributes from Microsoft.Extensions.Compliance to ordinary Microsoft.Extensions.Logging log statements.
+    </PackageDescription>
+    <PackageProjectUrl>https://github.com/dennisdoomen/discreet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/dennisdoomen/discreet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>logging;redaction;compliance;privacy;MEL</PackageTags>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageIcon>PackageIcon.png</PackageIcon>
+    <PackageReadmeFile>Readme.md</PackageReadmeFile>
+    <PackageReleaseNotes>https://github.com/dennisdoomen/discreet/releases</PackageReleaseNotes>
+    <Copyright>Copyright 2026-$([System.DateTime]::Now.ToString(yyyy)) Dennis Doomen</Copyright>
+  </PropertyGroup>
+
+  <ItemGroup Label="Package files">
+    <None Include="..\PackageIcon.png" Pack="true" Visible="false" PackagePath="" />
+    <None Include="..\LICENSE" Pack="true" PackagePath=""/>
+    <None Include="..\Artifacts\Readme.md" Pack="true" PackagePath="Readme.md"/>
+  </ItemGroup>
+
+  <ItemGroup Label="AI coding skill">
+    <None Include="..\SKILL.md" Pack="true" Visible="false" PackagePath="skills/Discreet/SKILL.md" CopyToOutputDirectory="Never" />
+    <None Include="..\skill.gitignore" Pack="true" Visible="false" PackagePath="skills/Discreet/.gitignore" CopyToOutputDirectory="Never" />
+    <None Include="..\Discreet.targets" Pack="true" Visible="false" PackagePath="buildTransitive/Discreet.targets" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup Label="Polyfills">
+    <PackageReference Include="PolySharp" Version="1.17.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup Label="Reference assemblies">
+    <!-- Allows building the net47 target on Linux and macOS -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Internals visible to">
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Discreet.Specs</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+</Project>
