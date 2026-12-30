@@ -12,38 +12,32 @@ namespace Redactly;
 /// </summary>
 internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
 {
-    private readonly FrozenDictionary<string, DataClassification> names =
-        options.Names.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    private const int MaxCachedNames = 4096;
 
     private readonly ConcurrentDictionary<Type, SensitiveType> types = new();
+    private readonly ConcurrentDictionary<string, DataClassification?> classifiedNames = new(StringComparer.Ordinal);
+    private readonly FrozenDictionary<string, DataClassification> registeredNames = GetRegisteredNames(options);
 
-    /// <summary>
-    /// Finds the classification of a property.
-    /// </summary>
-    /// <remarks>
-    /// The attribute of a positional record ends up on the constructor parameter, unless it uses the <c>property:</c> target.
-    /// </remarks>
-    public static DataClassification? Classify(PropertyInfo property)
-    {
-        DataClassificationAttribute? attribute = property.GetCustomAttribute<DataClassificationAttribute>(inherit: true);
+    private readonly PersonalDataNames? personalDataNames = options.UsePersonalDataNames
+        ? new PersonalDataNames(options.ExcludedCategories)
+        : null;
 
-        attribute ??= property.DeclaringType!.GetConstructors()
-            .SelectMany(constructor => constructor.GetParameters())
-            .FirstOrDefault(parameter => parameter.Name == property.Name && parameter.ParameterType == property.PropertyType)?
-            .GetCustomAttribute<DataClassificationAttribute>(inherit: true);
-
-        return attribute?.Classification;
-    }
+    private bool HasNames => registeredNames.Count > 0 || personalDataNames is not null;
 
     public DataClassification? ClassifyName(string name)
     {
-        if (names.Count == 0 || name.Length == 0)
+        if (!HasNames || name.Length == 0)
         {
             return null;
         }
 
         string key = name[0] is '@' or '$' ? name[1..] : name;
-        return names.TryGetValue(key, out DataClassification classification) ? classification : null;
+        if (registeredNames.TryGetValue(key, out DataClassification registered))
+        {
+            return registered;
+        }
+
+        return personalDataNames is null ? null : ClassifyPersonalDataName(personalDataNames, key);
     }
 
     public SensitiveType Inspect(Type type) =>
@@ -52,8 +46,88 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     public static bool IsKeyValuePair(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KeyValuePair<,>);
 
-    private static DataClassification? ClassifyType(Type type) =>
-        type.GetCustomAttribute<DataClassificationAttribute>(inherit: true)?.Classification;
+    private static FrozenDictionary<string, DataClassification> GetRegisteredNames(LogRedactionOptions options)
+    {
+        var names = new Dictionary<string, DataClassification>(options.Names, StringComparer.OrdinalIgnoreCase);
+
+        IEnumerable<PropertyInfo> properties = options.Assemblies
+            .SelectMany(assembly => assembly.GetTypes())
+            .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance));
+
+        foreach (PropertyInfo property in properties)
+        {
+            if (ClassifyProperty(property, options) is { } classification)
+            {
+                names.TryAdd(property.Name, classification);
+            }
+        }
+
+        return names.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Finds the classification of a property, based on the rules and attributes.
+    /// </summary>
+    /// <remarks>
+    /// The attribute of a positional record ends up on the constructor parameter, unless it uses the <c>property:</c> target.
+    /// </remarks>
+    private static DataClassification? ClassifyProperty(PropertyInfo property, LogRedactionOptions options)
+    {
+        // The last rule wins, so that a rule can be replaced
+        if (options.PropertyRules.FindLast(rule => rule.AppliesTo(property)) is { } matchingRule)
+        {
+            return matchingRule.Classification;
+        }
+
+        return ClassifyAttributes(property.GetCustomAttributes<Attribute>(inherit: true), options)
+            ?? ClassifyAttributes(GetParameterAttributes(property), options);
+    }
+
+    private static IEnumerable<Attribute> GetParameterAttributes(PropertyInfo property) =>
+        property.DeclaringType!.GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .FirstOrDefault(parameter => parameter.Name == property.Name && parameter.ParameterType == property.PropertyType)?
+            .GetCustomAttributes<Attribute>(inherit: true) ?? [];
+
+    private static DataClassification? ClassifyAttributes(IEnumerable<Attribute> attributes, LogRedactionOptions options)
+    {
+        Attribute[] candidates = attributes.ToArray();
+        if (candidates.OfType<DataClassificationAttribute>().FirstOrDefault() is { } attribute)
+        {
+            return attribute.Classification;
+        }
+
+        foreach ((Type attributeType, DataClassification classification) in options.MappedAttributes)
+        {
+            if (candidates.Any(attributeType.IsInstanceOfType))
+            {
+                return classification;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Remembers the result, because splitting a name into words is too slow for every log statement. The number of names is
+    /// limited, because the keys of a dictionary are names too.
+    /// </summary>
+    private DataClassification? ClassifyPersonalDataName(PersonalDataNames knownNames, string name)
+    {
+        if (!classifiedNames.TryGetValue(name, out DataClassification? classification))
+        {
+            classification = knownNames.Classify(name);
+            if (classifiedNames.Count < MaxCachedNames)
+            {
+                classifiedNames.TryAdd(name, classification);
+            }
+        }
+
+        return classification;
+    }
+
+    private DataClassification? ClassifyType(Type type) =>
+        ClassifyAttributes(type.GetCustomAttributes<Attribute>(inherit: true), options);
 
     private SensitiveType Build(Type type) => new()
     {
@@ -71,7 +145,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
 
         return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.CanRead && property.GetIndexParameters().Length == 0)
-            .Select(property => new SensitiveProperty(property, Classify(property) ?? ClassifyName(property.Name)))
+            .Select(property => new SensitiveProperty(property, ClassifyProperty(property, options) ?? ClassifyName(property.Name)))
             .ToArray();
     }
 
@@ -120,10 +194,10 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         if (IsKeyValuePair(type))
         {
             // The key can be a registered name
-            return names.Count > 0 || type.GetGenericArguments().Any(argument => MayContainSensitiveData(argument, visited));
+            return HasNames || type.GetGenericArguments().Any(argument => MayContainSensitiveData(argument, visited));
         }
 
-        if (typeof(IDictionary).IsAssignableFrom(type) && names.Count > 0)
+        if (typeof(IDictionary).IsAssignableFrom(type) && HasNames)
         {
             return true;
         }
@@ -147,12 +221,12 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     private static bool IsContainer(Type type) => type != typeof(string)
         && (typeof(IEnumerable).IsAssignableFrom(type) || typeof(ITuple).IsAssignableFrom(type) || IsKeyValuePair(type));
 
-    private static bool IsLeaf(Type type) => type.IsPrimitive
+    private bool IsLeaf(Type type) => type.IsPrimitive
         || type.IsEnum
         || type == typeof(string)
         || typeof(Delegate).IsAssignableFrom(type)
         || typeof(Exception).IsAssignableFrom(type)
-        || (!IsContainer(type) && IsFrameworkNamespace(type.Namespace));
+        || (!IsContainer(type) && IsFrameworkNamespace(type.Namespace) && !options.PropertyRules.Exists(rule => rule.AppliesTo(type)));
 
     private static bool IsFrameworkNamespace(string? name) => name is "System" or "Microsoft"
         || name?.StartsWith("System.", StringComparison.Ordinal) == true

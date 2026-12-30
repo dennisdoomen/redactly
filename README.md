@@ -97,6 +97,57 @@ Invalid IBAN NL91***
 
 `Holder` is empty because no redactor is registered for `Sensitive.Personal`. In that case, Microsoft's package removes the value completely.
 
+## Personal data in an existing application
+
+You can also start without any attributes. One line removes values with a name that usually contains personal data:
+
+```csharp
+// Keep this after all other logging registrations
+builder.Logging.RedactPersonalData();
+```
+
+```csharp
+logger.LogInformation("Sent to [{CustomerEmail}]", email);   // Sent to []
+```
+
+Redactly looks at the last words of a name, and ignores casing and separators. So `Email`, `customer_email` and `CustomerEmail` are redacted, but `EmailCount` and `HasEmail` are not. This applies to placeholders, properties and dictionary keys. The built-in names are in English, Dutch, German and French.
+
+| Category | Examples of names |
+|---|---|
+| `PersonalData.Name` | `FirstName`, `Achternaam` |
+| `PersonalData.Email` | `Email`, `EmailAddress` |
+| `PersonalData.PhoneNumber` | `Phone`, `Telefoonnummer` |
+| `PersonalData.Address` | `Street`, `Postleitzahl` |
+| `PersonalData.BirthDate` | `DateOfBirth`, `Geboortedatum` |
+| `PersonalData.NationalId` | `PassportNumber`, `Bsn` |
+| `PersonalData.BankAccount` | `Iban`, `Kontonummer` |
+| `PersonalData.PaymentCard` | `CardNumber`, `Cvc` |
+| `PersonalData.IpAddress` | `IpAddress`, `ClientIp` |
+| `PersonalData.OnlineId` | `UserName`, `CookieId` |
+| `PersonalData.Location` | `Latitude`, `Longitude` |
+| `SpecialPersonalData` | `Diagnosis`, `Religion`, `Ethnicity` |
+
+`SpecialPersonalData` contains the special categories in article 9 of the GDPR, such as health and religion.
+
+**Generic names are not redacted.** `Name`, `Address`, `Location` and `UserId` often have another meaning. Register them yourself if they contain personal data in your application.
+
+You can change or extend every part:
+
+```csharp
+builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(PersonalData.BankAccount));
+
+builder.Logging.RedactPersonalData(x => x
+    .Except(PersonalData.IpAddress)                           // turn off the built-in names of a category
+    .RedactPlaceholder("Debtor", PersonalData.Name)           // add a name
+    .For<Customer>(c => c.Remark, PersonalData.Name)          // mark a property without an attribute
+    .MapAttribute<MyPrivateAttribute>(PersonalData.Name));    // use an attribute that you already have
+```
+
+These options also work with `RedactLogStatements`, and you can call both methods. If more than one applies to a property, Redactly uses the first match in this order: `For`, an attribute, a name you registered, a built-in name.
+
+> [!IMPORTANT]
+> The GDPR has no fixed list of personal data. Any information about an identifiable person counts. These names are a good start, but they don't make your application compliant.
+
 ## How sensitive values are found
 
 ### By attribute
@@ -190,6 +241,8 @@ Measured with BenchmarkDotNet on .NET 10, using a short run and a log provider t
 
 **Later**
 
+- A report mode that shows what would be redacted, without changing the logs.
+- Recognition of personal data by value, such as an IBAN or email address inside a text.
 - A package for FluentValidation, which exposes rejected values through `AttemptedValue`.
 - An analyzer that warns about sensitive values in ordinary log calls.
 
