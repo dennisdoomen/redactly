@@ -1,37 +1,51 @@
 ---
-name: Redactly
+name: redactly
 description: >
-  Helps write code that uses Redactly. Replace this text with a short description of what your
-  library does and when an AI coding agent should use this skill. Name the main tasks and the
-  main types, so the agent can decide when the skill applies.
+  Helps write code that keeps sensitive data out of Microsoft.Extensions.Logging output with Redactly. Use this skill
+  when code logs personal or financial data, marks properties with a DataClassificationAttribute, or calls
+  RedactLogStatements, RedactPlaceholder, RedactPlaceholdersFrom or AsSensitive.
 ---
 
 # Redactly
 
-<!-- TODO: Replace this example with real guidance for your library. -->
-
-Write one or two sentences about what Redactly does and its most important default behavior.
+Redactly applies the attributes and redactors of `Microsoft.Extensions.Compliance.Redaction` to ordinary log statements such as `LogInformation`. It also covers scopes, `LoggerMessage.Define` and `[LoggerMessage]`.
 
 ## Setup
 
 ```csharp
-// TODO: Show the minimal code needed to start using the library
-var instance = new MyClass();
+builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban));
+
+// Keep this after all other logging registrations
+builder.Logging.RedactLogStatements(x => x.RedactPlaceholdersFrom(typeof(Payment).Assembly));
 ```
 
 ## Common tasks
 
+Mark a property with your own subclass of `DataClassificationAttribute`:
+
 ```csharp
-// TODO: Add short, correct examples for the most common tasks.
-// Add one section per task, for example "Configuration", "Error handling" or "Testing".
+public record Payment([IbanData] string Iban, decimal Amount);
+
+logger.LogInformation("Received {Payment}", payment);
+```
+
+Redact every value that is logged under a name:
+
+```csharp
+builder.Logging.RedactLogStatements(x => x.RedactPlaceholder("AccountNumber", Sensitive.Iban));
+```
+
+Mark a value when the placeholder name doesn't say what it is:
+
+```csharp
+logger.LogInformation("Invalid value {Value}", value.AsSensitive(Sensitive.Iban));
 ```
 
 ## Pitfalls
 
-* TODO: List the mistakes that users and AI agents often make with this library.
-
-> [!NOTE]
-> The build copies this file to `.agents/skills/Redactly/SKILL.md` in the repository of every project
-> that uses the NuGet package. Keep the examples accurate for the current version of the library.
-> The `name` in the frontmatter should be lowercase (for example `my-package`) when the skill
-> format of your AI agent requires it.
+* Call `RedactLogStatements` last. Methods such as `EnableRedaction()` replace the logger factory.
+* Don't use interpolated strings in log statements. Redactly can't redact them.
+* A string under an unknown placeholder name is logged in full. Register the name or use `AsSensitive`.
+* Don't put sensitive data in exception messages. They are not redacted.
+* A marked object is not found when its property is declared as a type from another assembly, such as `IDisposable`.
+* Without a registered redactor for a classification, the value is removed completely.

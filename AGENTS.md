@@ -7,7 +7,7 @@ This file tells AI coding agents how to work in this repository. Read [CONTRIBUT
 * Follow the C# coding guidelines in the skills under [`.agents/skills`](.agents/skills). They are based on the [Coding Guidelines for C#](https://csharpcodingguidelines.com/).
 * Use the other skills in [`.agents/skills`](.agents/skills) when you review code, write commits or open a pull request.
 * Follow the rules in `.editorconfig` and `Redactly.sln.DotSettings`. Don't change these files to make a warning go away.
-* `Directory.Build.props` treats all warnings as errors and enables StyleCop, Roslynator, Meziantou, the CSharpGuidelinesAnalyzer and the .NET analyzers. They only run for the `net10.0` target framework. Fix the code instead of suppressing an analyzer warning. If a suppression is really necessary, keep it as local as possible and explain why.
+* `Directory.Build.props` treats all warnings as errors and enables StyleCop, Roslynator, Meziantou, the CSharpGuidelinesAnalyzer and the .NET analyzers. Fix the code instead of suppressing an analyzer warning. If a suppression is really necessary, keep it as local as possible and explain why.
 * Cover every change with a new or existing unit test in `Redactly.Specs`. Write the tests in the Arrange-Act-Assert style.
 
 ## Building and testing

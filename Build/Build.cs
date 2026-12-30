@@ -178,8 +178,7 @@ class Build : FalloutBuild
                 .SetCoverletOutputFormat(CoverletOutputFormat.cobertura)
                 .SetResultsDirectory(TestResultsDirectory)
                 .SetProjectFile(project)
-                // The .NET Framework tests can only run on Windows
-                .CombineWith(project.GetTargetFrameworks().Where(framework => OperatingSystem.IsWindows() || !framework.StartsWith("net4")),
+                .CombineWith(project.GetTargetFrameworks(),
                     (ss, framework) => ss
                         .SetFramework(framework)
                         .AddLoggers($"trx;LogFileName={framework}.trx")
@@ -265,18 +264,19 @@ class Build : FalloutBuild
             var content = (RootDirectory / "README.md").ReadAllText();
             var sections = content.Split(["\n## "], StringSplitOptions.RemoveEmptyEntries);
 
-            string[] headersToInclude =
+            string[] headersToExclude =
             [
-                "About",
-                "How do I use it",
-                "Quick Start",
-                "Additional notes",
-                "Versioning",
-                "Credits"
+                "Planned",
+                "Building",
+                "Contributing",
+                "Support the project",
+                "You may also like",
+                "License"
             ];
 
-            var readmeContent = "## " + string.Join("\n## ", sections
-                .Where(section => headersToInclude.Any(header => section.StartsWith(header, StringComparison.OrdinalIgnoreCase))));
+            // The first section contains the title and the badges
+            var readmeContent = "## " + string.Join("\n## ", sections.Skip(1)
+                .Where(section => !headersToExclude.Any(header => section.StartsWith(header, StringComparison.OrdinalIgnoreCase))));
 
             (ArtifactsDirectory / "Readme.md").WriteAllText(readmeContent);
         });
@@ -363,7 +363,7 @@ class Build : FalloutBuild
             (smokeTestDirectory / "Consumer.cs").WriteAllText("""
                 public static class Consumer
                 {
-                    public static object Create() => new Redactly.MyClass();
+                    public static object Create() => new Redactly.LogRedactionOptions();
                 }
                 """);
 

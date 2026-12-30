@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>netstandard2.0;netstandard2.1;net47;net10.0</TargetFrameworks>
+    <TargetFramework>net8.0</TargetFramework>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Nullable>enable</Nullable>
     <LangVersion>default</LangVersion>
@@ -15,7 +15,7 @@
   <PropertyGroup Label="Package info">
     <Authors>Dennis Doomen</Authors>
     <PackageDescription>
-      Applies redaction attributes from Microsoft.Extensions.Compliance to ordinary Microsoft.Extensions.Logging log statements.
+      Redact sensitive data in ordinary Microsoft.Extensions.Logging statements, using Microsoft's own redaction attributes and redactors.
     </PackageDescription>
     <PackageProjectUrl>https://github.com/dennisdoomen/redactly</PackageProjectUrl>
     <RepositoryUrl>https://github.com/dennisdoomen/redactly</RepositoryUrl>
@@ -40,16 +40,11 @@
     <None Include="..\Redactly.targets" Pack="true" Visible="false" PackagePath="buildTransitive/Redactly.targets" CopyToOutputDirectory="Never" />
   </ItemGroup>
 
-  <ItemGroup Label="Polyfills">
-    <PackageReference Include="PolySharp" Version="1.17.1">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
-
-  <ItemGroup Label="Reference assemblies">
-    <!-- Allows building the net47 target on Linux and macOS -->
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  <ItemGroup Label="Dependencies">
+    <PackageReference Include="Microsoft.Extensions.Compliance.Redaction" Version="10.11.1" />
+    <PackageReference Include="Microsoft.Extensions.Telemetry" Version="10.11.1" />
+    <!-- Also gives the projects that use this package the [LoggerMessage] generator that supports marked parameters -->
+    <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" Version="10.11.1" PrivateAssets="none" />
   </ItemGroup>
 
   <ItemGroup Label="Internals visible to">

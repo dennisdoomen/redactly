@@ -3,7 +3,7 @@
   "stryker-config": {
     "test-projects": [ "Redactly.Specs/Redactly.Specs.csproj" ],
     "project": "Redactly.csproj",
-    "target-framework": "net10.0",
+    "target-framework": "net8.0",
     "reporters": [ "html", "progress" ],
     "thresholds": {
       "high": 80,

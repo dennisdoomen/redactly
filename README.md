@@ -4,142 +4,199 @@
   <br>
 </h1>
 
-
-<h4 align="center">Redaction attributes for ordinary Microsoft.Extensions.Logging statements</h4>
-
+<h4 align="center">Microsoft's log redaction, for the log statements you already have.</h4>
 
 <div align="center">
 
 [![](https://img.shields.io/github/actions/workflow/status/dennisdoomen/redactly/build.yml?branch=main)](https://github.com/dennisdoomen/redactly/actions?query=branch%3amain)
-[![Coverage](https://dennisdoomen.github.io/redactly/coverage.svg)](https://github.com/dennisdoomen/redactly/actions?query=branch%3amain)
-[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=dennisdoomen_redactly&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=dennisdoomen_redactly)
-[![](https://img.shields.io/github/release/dennisdoomen/redactly.svg?label=latest%20release&color=007edf)](https://github.com/dennisdoomen/redactly/releases/latest)
-[![](https://img.shields.io/nuget/dt/redactly.svg?label=downloads&color=007edf&logo=nuget)](https://www.nuget.org/packages/redactly)
-[![](https://img.shields.io/librariesio/dependents/nuget/redactly.svg?label=dependent%20libraries)](https://libraries.io/nuget/redactly)
-![GitHub Repo stars](https://img.shields.io/github/stars/dennisdoomen/redactly?style=flat)
-[![GitHub contributors](https://img.shields.io/github/contributors/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly/graphs/contributors)
-[![GitHub last commit](https://img.shields.io/github/last-commit/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly)
-[![GitHub commit activity](https://img.shields.io/github/commit-activity/m/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly/graphs/commit-activity)
 [![open issues](https://img.shields.io/github/issues/dennisdoomen/redactly)](https://github.com/dennisdoomen/redactly/issues)
-![Static Badge](https://img.shields.io/badge/4.7%2C_8.0%2C_netstandard2.0%2C_netstandard2.1-dummy?label=dotnet&color=%235027d5)
+![Static Badge](https://img.shields.io/badge/8.0%2B-dummy?label=dotnet&color=%235027d5)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://makeapullrequest.com)
-![](https://img.shields.io/badge/release%20strategy-githubflow-orange.svg)
-
-<a href="#about">About</a> •
-<a href="#how-do-i-use-it">How To Use</a> •
-<a href="#download">Download</a> •
-<a href="#building">Building</a> •
-<a href="#contributing">Contributing</a> •
-<a href="#versioning">Versioning</a> •
-<a href="#credits">Credits</a> •
-<a href="#you-may-also-like">Related</a> •
-<a href="#license">License</a>
 
 </div>
 
-> [!TIP]
-> What to do next after generating the template
+> **Status: prototype.** This README describes the intended design of the first version. There is no NuGet package yet, and the API can still change.
 
-The template makes a lot of assumptions, so after generating the project, there's a couple of things you can tweak.
+## Why
 
-* Update the `Readme.md` with information about your library. Note that the readme of the NuGet package (`Artifacts/Readme.md`) is automatically generated from it during the build
-* Review the guidelines in `CONTRIBUTING.md` to see if it aligns with how you want to handle contributions
-* Review the instructions for AI coding agents in `AGENTS.md` and keep them in sync with `CONTRIBUTING.md`
-* Replace the example `SKILL.md` in the root of the repository with real usage guidance for your library. See [AI coding skill](#ai-coding-skill)
-* Review the issue templates under `.github/issue_template`
-* Set-up labels in GitHub matching those in the `release.yml` so you can label pull requests accordingly
-* Enable [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository) in the repository settings, so the reporting channel in `SECURITY.md` works
-* This repository includes a CodeQL workflow (`.github/workflows/codeql.yml`) that scans for security vulnerabilities. On private repositories, this requires [GitHub Advanced Security](https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security) to be enabled. If that's not available to you, either make the repository public or remove the workflow file
-* Adjust the .NET frameworks this library should target
-* Adjust the root namespace and assembly names
-* Replace the `YEAR` placeholder in the `Copyright` element of the `.csproj`with the actual copyright year
-* Alter the coverage service that is being used.
-* Optionally enable [SonarCloud](https://sonarcloud.io) analysis: create a project on sonarcloud.io for this repository, then add a `SONAR_TOKEN` secret to the GitHub repository. The build silently skips SonarCloud analysis when this secret isn't set.
-* Optionally publish to nuget.org with [Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing): add a trusted publishing policy on nuget.org for this repository and the `build.yml` workflow, then add your nuget.org user name as the repository variable `NUGET_USER`. No API key secret is needed.
-* Determine if you want to use API verification against snapshots
-* Replace the example benchmark in `Redactly.Benchmarks` with benchmarks for your library and run them using `build.ps1 RunBenchmarks`
-* Run `build.ps1 RunMutationTests` to see how well your tests catch bugs, and tighten the thresholds in `stryker-config.json` over time
-* Study the Fallout `build.cs` file or invoking it through `build.ps1 -plan` to see how it works
-* See if all dependencies are up-to-date
-* Configure NuGet auditing (see next paragraph)
-* Fine-tune the allowed open-source licenses and packages in the `.\packageguard\config.json`
-* Store the PackageGuard cache that appears under `.\packageguard` after a first build in source control to speed-up successive runs
-* PackageGuard also denies packages that break the risk gates in the `Deny` section of `.packageguard\config.json` (risk score, OSV severity, deprecation and a minimum package age). Because these use live data, a build can start failing without a code change, for example after a new CVE is published for a package you already use. Update the package to a fixed version, or, if you accept the risk, add a `riskExceptions` entry with a `reason` and an `expiresOn` date, or a `vulnerabilityExceptions` entry with a `reason` and a `reviewOn` date. See [the PackageGuard docs](https://packageguard.org/docs/risk-gates)
-* PackageGuard also writes a package risk report (`Artifacts\PackageRisk.sarif`/`.html`) and a CycloneDX Software Bill of Materials (`Artifacts\bom.json`), which is attested alongside the NuGet package on tagged builds. Skip all of this with `-skip ScanPackages` if you don't need it
-* Adjust the `funding.yml` to allow people to sponsor your project
-* Review the code of conduct to see if it matches your opinions
+.NET has good building blocks to keep sensitive data out of your logs. With `Microsoft.Extensions.Compliance.Redaction`, you mark sensitive properties with an attribute and choose how each type of data is redacted.
 
-> [!NOTE]
-> Before the first time the build script has run on your new solution, the `.nuspec` file is still called `nuspec`. This was needed because `dotnet pack` refuses to include the `.nuspec` file in the template package this repository produces. This file is automatically renamed after the first time the `build.ps1` script is run. 
-
-> [!TIP]
-> Also check-out the [main repository](https://github.com/dennisdoomen/dotnet-library-starter-kit) for additional information on these generated solutions.
-
-## About
-
-### What's this?
-
-Add stuff like:
-* Redactly offers
-* what .NET, C# other versions of dependencies it supports
-
-### What's so special about that?
-
-* What makes it different from other libraries?
-* Why did you create it.
-* What problem does it solve?
-
-### Who created this?
-* Something about you, your company, your team, etc.
-
-* How to contact you like LinkedIn, Twitter, Bluesky, Mastodon, email, etc.
-
-## How do I use it?
-* Code examples
-* Where to find more examples
+However, that only works for log methods generated with `[LoggerMessage]`. An ordinary log statement still writes the full value:
 
 ```csharp
-Some example code showing your library
+logger.LogInformation("Invalid IBAN {Iban}", payment.Iban);   // Invalid IBAN NL91ABNA0417164300
 ```
 
-## AI coding skill
+Redactly closes that gap. It uses the same attributes and redactors, and you don't have to rewrite your log statements:
 
-The NuGet package of this library includes a skill file (`SKILL.md`) that explains to AI coding agents how to use the library. The file `SKILL.md` in the root of this repository is the source of that skill.
-
-During the build of a project that uses the package, the file is copied to `.agents/skills/Redactly/SKILL.md` in the root of the repository of that project. A `.gitignore` file is copied with it, so the copy is never committed. The build finds the root of the repository in this order:
-
-1. The Git root, found through SourceLink.
-2. The `SolutionDir` property.
-3. The folder of the nearest `AGENTS.md` file above the project.
-
-If none of these is found, the copy is silently skipped.
-
-To stop the copy, set this property in your project file or in `Directory.Build.props`:
-
-```xml
-<RedactlySkill>false</RedactlySkill>
+```text
+Invalid IBAN NL91***
 ```
 
-The mechanism uses three files:
+## Getting started
 
-* `SKILL.md`: the skill itself. Replace the placeholder text and examples.
-* `skill.gitignore`: packed as the `.gitignore` file of the generated skill folder.
-* `Redactly.targets`: packed as a `buildTransitive` MSBuild file, which does the copy.
+**1. Define your types of sensitive data**, using Microsoft's classes:
 
-> [!NOTE]
-> MSBuild names cannot contain dots. If the library name contains dots, they are replaced by underscores in the property name. For `Acme.Widgets` the property is `Acme_WidgetsSkill`.
+```csharp
+public static class Sensitive
+{
+    public static DataClassification Iban => new("MyCompany", nameof(Iban));
+    public static DataClassification Personal => new("MyCompany", nameof(Personal));
+}
 
-## Download
+public sealed class IbanDataAttribute() : DataClassificationAttribute(Sensitive.Iban);
+public sealed class PersonalDataAttribute() : DataClassificationAttribute(Sensitive.Personal);
+```
 
-This library is available as [a NuGet package](https://www.nuget.org/packages/redactly) on https://nuget.org. To install it, use the following command-line:
+**2. Mark the sensitive properties:**
 
-  `dotnet add package redactly`
+```csharp
+public record Payment([IbanData] string Iban, [PersonalData] string Holder, decimal Amount);
+```
 
+**3. Register the redactors and Redactly:**
+
+```csharp
+builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban));
+
+// Keep this after all other logging registrations
+builder.Logging.RedactLogStatements(x => x.RedactPlaceholdersFrom(typeof(Payment).Assembly));
+```
+
+<details>
+<summary>The <code>IbanRedactor</code> used in this example</summary>
+
+```csharp
+public sealed class IbanRedactor : Redactor
+{
+    public override int GetRedactedLength(ReadOnlySpan<char> input) => Math.Min(4, input.Length) + 3;
+
+    public override int Redact(ReadOnlySpan<char> source, Span<char> destination)
+    {
+        int visible = Math.Min(4, source.Length);
+        source[..visible].CopyTo(destination);
+        "***".CopyTo(destination[visible..]);
+        return visible + 3;
+    }
+}
+```
+
+</details>
+
+**4. Log as you always do:**
+
+```csharp
+logger.LogInformation("Received {Payment}", payment);
+logger.LogInformation("Invalid IBAN {Iban}", payment.Iban);
+```
+
+```text
+Received Payment { Iban = NL91***, Holder = , Amount = 25 }
+Invalid IBAN NL91***
+```
+
+`Holder` is empty because no redactor is registered for `Sensitive.Personal`. In that case, Microsoft's package removes the value completely.
+
+## How sensitive values are found
+
+### By attribute
+
+When you log an object, Redactly looks for marked properties. It also looks inside nested objects, lists, dictionaries and tuples. An object that cannot contain sensitive data is logged unchanged.
+
+### By placeholder name
+
+A `string` doesn't know which property it came from. So for `LogInformation("{Iban}", payment.Iban)`, Redactly uses the name of the placeholder. You can register names in two ways:
+
+```csharp
+builder.Logging.RedactLogStatements(x => x
+    .RedactPlaceholdersFrom(typeof(Payment).Assembly)      // the names of all marked properties
+    .RedactPlaceholder("AccountNumber", Sensitive.Iban));  // a name of your own
+```
+
+Names are not case-sensitive. They also apply to dictionary keys, and to properties without an attribute.
+
+**Be careful with generic names.** If you mark a property called `Name`, `RedactPlaceholdersFrom` redacts every `{Name}` placeholder, including the name of a product.
+
+### By marking the value
+
+Use this when the name doesn't say what the value is:
+
+```csharp
+logger.LogInformation("Invalid value {Value}", value.AsSensitive(Sensitive.Iban));
+```
+
+A marked value is safe by default. Without Redactly, it is logged as `***`.
+
+## What is not redacted
+
+Redactly reduces the risk of leaking sensitive data, but it doesn't remove that risk. **These cases still write the full value to your logs:**
+
+| Case | Example | What you can do |
+|---|---|---|
+| Unmarked text with an unknown name | `LogInformation("{Value}", iban)` | Register the name, or use `AsSensitive` |
+| Interpolated strings | `LogInformation($"IBAN {iban}")` | Use a message template, and set analyzer rule CA2254 to `error` |
+| Exception messages | `throw new Exception($"Invalid {iban}")` | Keep sensitive data out of exception messages |
+| Objects behind a type from another assembly | `record Holder(IDisposable Value)`, where `Value` has a marked property | Declare the property as your own type or as `object` |
+| Text that contains sensitive data | `LogInformation("{Body}", json)` | Don't log it, or use `AsSensitive` |
+
+Redactly only handles what goes through `ILogger`. Traces, metrics and tools that collect data in other ways are not covered.
+
+## Supported ways of logging
+
+| Way of logging | Redacted by |
+|---|---|
+| `LogInformation`, `LogError` and similar methods | Redactly |
+| `BeginScope` | Redactly |
+| `LoggerMessage.Define` | Redactly |
+| `[LoggerMessage]` with marked parameters | Microsoft; Redactly switches this on for you |
+| `[LoggerMessage]` with a known placeholder name | Redactly |
+
+Redaction happens before the log entry reaches a provider, so it applies to every provider registered through `Microsoft.Extensions.Logging`.
+
+## Good to know
+
+- **The order of registration matters.** Methods such as `EnableRedaction()` replace the logger factory. If you call one after `RedactLogStatements()`, you get an exception when an `ILogger<T>` is created. Code that only uses `ILoggerFactory` does not have this check yet.
+- **A redacted object is logged as text**, not as separate structured fields.
+- **Large objects are cut off.** Redactly stops after 8 levels, and after 100 items in a list. Circular references are shown as `[circular]`.
+- **Properties are read while logging.** This only happens for objects that can contain sensitive data. If a property throws an exception, it is shown as `[error]`.
+- **It uses reflection**, so trimming and Native AOT are not supported. In that case, use `[LoggerMessage]` with Microsoft's redaction.
+
+## Performance
+
+These are first results of the prototype, which has not been optimized. They include the cost of Microsoft's `EnableRedaction()`.
+
+| Log call | Plain logging | With Redactly |
+|---|---|---|
+| Log level is disabled | 17 ns, 40 B | 33 ns, 40 B |
+| Two ordinary strings | 93 ns, 80 B | 187 ns, 224 B |
+| One string redacted by name | 94 ns, 112 B | 405 ns, 696 B |
+| Object with a marked property | 195 ns, 632 B | 613 ns, 1,472 B |
+| Nested object with a marked property | 308 ns, 1,392 B | 880 ns, 2,176 B |
+
+Measured with BenchmarkDotNet on .NET 10, using a short run and a log provider that only formats the message.
+
+## When to use something else
+
+- **You use `[LoggerMessage]` everywhere:** Microsoft's redaction is enough.
+- **You use Serilog directly:** see [Destructurama.Attributed](https://www.nuget.org/packages/Destructurama.Attributed) and [Serilog.Enrichers.Sensitive](https://github.com/serilog-contrib/Serilog.Enrichers.Sensitive).
+
+## Planned
+
+**Before the first release**
+
+- Specs that run in ASP.NET Core and Azure Functions, and with OpenTelemetry.
+- A check on the registration order that also covers `ILoggerFactory`.
+- A testing package that lets your own tests verify that no sensitive data reaches the log.
+
+**Later**
+
+- A package for FluentValidation, which exposes rejected values through `AttemptedValue`.
+- An analyzer that warns about sensitive values in ordinary log calls.
 
 ## Building
 
 To build this repository locally, you need the following:
-* The [.NET SDK](https://dotnet.microsoft.com/en-us/download/visual-studio-sdks) for .NET 10.0 (see `global.json`) and the .NET Framework 4.7 developer pack.
+* The [.NET SDK](https://dotnet.microsoft.com/en-us/download/visual-studio-sdks) for .NET 10.0 (see `global.json`), and the .NET 8 runtime to run the specs.
 * Visual Studio, JetBrains Rider or Visual Studio Code with the C# DevKit
 
 You can also build, run the unit tests and package the code using the following command-line:
@@ -173,7 +230,6 @@ This library wouldn't have been possible without the following tools, packages a
 * [Fallout](https://fallout.build/) - Smart automation for DevOps teams and CI/CD pipelines by [Matthias Koch](https://github.com/matkoch)
 * [xUnit](https://xunit.net/) - Community-focused unit testing tool for .NET by [Brad Wilson](https://github.com/bradwilson)
 * [Coverlet](https://github.com/coverlet-coverage/coverlet) - Cross platform code coverage for .NET by [Toni Solarin-Sodara](https://github.com/tonerdo)
-* [Polysharp](https://github.com/Sergio0694/PolySharp) - Generated, source-only polyfills for C# language features by [Sergio Pedri](https://github.com/Sergio0694)
 * [GitVersion](https://gitversion.net/) - From git log to SemVer in no time
 * [ReportGenerator](https://reportgenerator.io/) - Converts coverage reports by [Daniel Palme](https://github.com/danielpalme)
 * [StyleCopyAnalyzer](https://github.com/DotNetAnalyzers/StyleCopAnalyzers) - StyleCop rules for .NET
@@ -188,9 +244,11 @@ This library wouldn't have been possible without the following tools, packages a
 
 ## You may also like
 
-* Your blog
-* Your other projects
-* Related projects you think are cool or interesting for the consumers of this project
+* [Mockly](https://github.com/dennisdoomen/mockly) - Fluent HTTP mocking for .NET
+* [PackageGuard](https://github.com/dennisdoomen/packageguard) - Scans the NuGet packages and licenses of your solution
+* [Reflectify](https://github.com/dennisdoomen/reflectify) - Reflection extensions without a dependency
+* [Pathy](https://github.com/dennisdoomen/pathy) - Fluently work with file and directory paths
+* [.NET Library Starter Kit](https://github.com/dennisdoomen/dotnet-library-starter-kit) - The starting point of this repository
 
 ## License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

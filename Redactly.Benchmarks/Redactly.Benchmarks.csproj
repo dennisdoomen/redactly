@@ -5,6 +5,7 @@
         <OutputType>Exe</OutputType>
         <LangVersion>default</LangVersion>
         <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
         <IsPackable>false</IsPackable>
         <!-- BenchmarkDotNet needs optimized code and full debug information to produce reliable results -->
         <Optimize>true</Optimize>

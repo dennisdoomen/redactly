@@ -1,0 +1,98 @@
+using System.Collections;
+using Microsoft.Extensions.Compliance.Redaction;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Redactly.Specs;
+
+/// <summary>
+/// A logging pipeline that keeps everything that reaches the log provider: messages, structured values and scopes.
+/// </summary>
+internal sealed class LogCapture : IDisposable
+{
+    private readonly ServiceProvider services;
+    private readonly CapturingProvider provider = new();
+
+    public LogCapture(Action<ILoggingBuilder>? configure = null)
+    {
+        configure ??= builder => builder.RedactLogStatements(x => x.RedactPlaceholder("Iban", Sensitive.Iban));
+
+        services = new ServiceCollection()
+            .AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban))
+            .AddLogging(builder =>
+            {
+                builder.AddProvider(provider);
+                configure(builder);
+            })
+            .BuildServiceProvider();
+    }
+
+    public ILogger Logger => services.GetRequiredService<ILogger<LogCapture>>();
+
+    public string Message => provider.Messages.Should().ContainSingle().Subject;
+
+    public IReadOnlyList<string> Messages => provider.Messages;
+
+    public IReadOnlyList<string> Scopes => provider.Scopes;
+
+    /// <summary>
+    /// Gets everything that reached the provider, including the structured values.
+    /// </summary>
+    public string AllOutput => string.Join(Environment.NewLine, provider.Output);
+
+    public void Dispose()
+    {
+        services.Dispose();
+        provider.Dispose();
+    }
+
+    private sealed class CapturingProvider : ILoggerProvider, ILogger, ISupportExternalScope
+    {
+        private IExternalScopeProvider? scopeProvider;
+
+        public List<string> Messages { get; } = [];
+
+        public List<string> Scopes { get; } = [];
+
+        public List<string> Output { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public void SetScopeProvider(IExternalScopeProvider scopeProvider) => this.scopeProvider = scopeProvider;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => scopeProvider?.Push(state);
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            scopeProvider?.ForEachScope((scope, _) =>
+            {
+                Scopes.Add(Describe(scope));
+                Output.Add(Describe(scope));
+            }, state: 0);
+
+            string message = formatter(state, exception);
+            Messages.Add(message);
+            Output.Add($"{message} {Describe(state)} {exception?.Message}");
+        }
+
+        public void Dispose()
+        {
+            // Nothing to dispose
+        }
+
+        private static string Describe(object? state)
+        {
+            return state is IEnumerable<KeyValuePair<string, object?>> pairs
+                ? $"{state} <{string.Join("; ", pairs.Select(pair => $"{pair.Key}={DescribeValue(pair.Value)}"))}>"
+                : $"{state}";
+        }
+
+        private static string DescribeValue(object? value) => value is IEnumerable items and not string
+            ? string.Join(",", items.Cast<object?>())
+            : $"{value}";
+    }
+}

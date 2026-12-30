@@ -1,27 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net10.0;net472</TargetFrameworks>
+        <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
         <LangVersion>default</LangVersion>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <TestingPlatformDotnetTestSupport>false</TestingPlatformDotnetTestSupport>
         <IsPackable>false</IsPackable>
         <OutputType>Exe</OutputType>
     </PropertyGroup>
 
-    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <ItemGroup>
       <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
-      <PackageReference Include="System.Net.Http" Version="4.3.4"/>
-      <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1"/>
       <PackageReference Include="xunit.v3" Version="3.2.2" />
       <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
       </PackageReference>
+      <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
       <PackageReference Include="FluentAssertions" Version="8.11.0" />
       <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
       <PackageReference Include="coverlet.collector" Version="10.1.1" PrivateAssets="all">
@@ -33,5 +33,10 @@
       <ProjectReference Include="..\Redactly\Redactly.csproj" />
     </ItemGroup>
 
+
+    <ItemGroup>
+      <Using Include="FluentAssertions" />
+      <Using Include="Xunit" />
+    </ItemGroup>
 
 </Project>

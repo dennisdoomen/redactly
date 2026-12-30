@@ -1,0 +1,26 @@
+﻿[assembly: System.Reflection.AssemblyMetadata("RepositoryUrl", "https://github.com/dennisdoomen/redactly")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Redactly.Specs")]
+namespace Redactly
+{
+    public sealed class ClassifiedValue : System.IEquatable<Redactly.ClassifiedValue>
+    {
+        public ClassifiedValue(object? Value, Microsoft.Extensions.Compliance.Classification.DataClassification Classification) { }
+        public Microsoft.Extensions.Compliance.Classification.DataClassification Classification { get; init; }
+        public object? Value { get; init; }
+        public override string ToString() { }
+    }
+    public static class ClassifiedValueExtensions
+    {
+        public static Redactly.ClassifiedValue AsSensitive(this object? value, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
+    }
+    public sealed class LogRedactionOptions
+    {
+        public LogRedactionOptions() { }
+        public Redactly.LogRedactionOptions RedactPlaceholder(string name, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
+        public Redactly.LogRedactionOptions RedactPlaceholdersFrom(System.Reflection.Assembly assembly) { }
+    }
+    public static class LoggingBuilderExtensions
+    {
+        public static Microsoft.Extensions.Logging.ILoggingBuilder RedactLogStatements(this Microsoft.Extensions.Logging.ILoggingBuilder builder, System.Action<Redactly.LogRedactionOptions>? configure = null) { }
+    }
+}
