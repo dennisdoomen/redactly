@@ -27,44 +27,59 @@ However, that only works for log methods generated with `[LoggerMessage]`. An or
 logger.LogInformation("Invalid IBAN {Iban}", payment.Iban);   // Invalid IBAN NL91ABNA0417164300
 ```
 
-Redactly closes that gap. It uses the same attributes and redactors, and you don't have to rewrite your log statements:
+Redactly applies the same attributes and redactors to ordinary log statements, and you don't have to rewrite your log statements:
 
 ```text
 Invalid IBAN NL91***
 ```
 
+## What is Microsoft's and what is Redactly's?
+
+Microsoft's packages define **what** is sensitive and **how** it is hidden. Redactly makes sure that this also happens in ordinary log statements.
+
+| Part | From | Purpose |
+|---|---|---|
+| `DataClassification` | Microsoft | A type of sensitive data, such as a bank account |
+| `DataClassificationAttribute` | Microsoft | The base class for attributes that mark a property |
+| `Redactor` | Microsoft | The base class for code that hides a value |
+| `AddRedaction()` | Microsoft | Chooses a redactor for each type of data |
+| `RedactPersonalData()` | **Redactly** | Hides common personal data in all log statements, without attributes |
+| `RedactLogStatements()` | **Redactly** | Hides the data that you marked yourself in all log statements |
+| `PersonalData`, `SpecialPersonalData` | **Redactly** | Ready-made types of sensitive data |
+| `AsSensitive()` | **Redactly** | Marks a single value in a log statement |
+
+You only install Redactly. It brings in Microsoft's packages.
+
 ## Getting started
 
-**1. Define your types of sensitive data**, using Microsoft's classes:
+Add one line. You don't need attributes, and you don't have to change your log statements:
 
 ```csharp
-public static class Sensitive
-{
-    public static DataClassification Iban => new("MyCompany", nameof(Iban));
-    public static DataClassification Personal => new("MyCompany", nameof(Personal));
-}
-
-public sealed class IbanDataAttribute() : DataClassificationAttribute(Sensitive.Iban);
-public sealed class PersonalDataAttribute() : DataClassificationAttribute(Sensitive.Personal);
+// Redactly. Keep this after all other logging registrations.
+builder.Logging.RedactPersonalData();
 ```
 
-**2. Mark the sensitive properties:**
+Values with a name that usually contains personal data are now removed:
 
 ```csharp
-public record Payment([IbanData] string Iban, [PersonalData] string Holder, decimal Amount);
+logger.LogInformation("Sent to [{CustomerEmail}]", email);   // Sent to []
 ```
 
-**3. Register the redactors and Redactly:**
+### Choose how a value is hidden
+
+By default, the value is removed completely. This is the default of Microsoft's package. Use Microsoft's `AddRedaction` to show a part of the value instead:
 
 ```csharp
-builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban));
+// Microsoft's method, with a type of data from Redactly and your own redactor
+builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(PersonalData.BankAccount));
+```
 
-// Keep this after all other logging registrations
-builder.Logging.RedactLogStatements(x => x.RedactPlaceholdersFrom(typeof(Payment).Assembly));
+```csharp
+logger.LogInformation("Invalid IBAN {Iban}", payment.Iban);   // Invalid IBAN NL91***
 ```
 
 <details>
-<summary>The <code>IbanRedactor</code> used in this example</summary>
+<summary>Your own <code>IbanRedactor</code>, based on Microsoft's <code>Redactor</code></summary>
 
 ```csharp
 public sealed class IbanRedactor : Redactor
@@ -83,32 +98,7 @@ public sealed class IbanRedactor : Redactor
 
 </details>
 
-**4. Log as you always do:**
-
-```csharp
-logger.LogInformation("Received {Payment}", payment);
-logger.LogInformation("Invalid IBAN {Iban}", payment.Iban);
-```
-
-```text
-Received Payment { Iban = NL91***, Holder = , Amount = 25 }
-Invalid IBAN NL91***
-```
-
-`Holder` is empty because no redactor is registered for `Sensitive.Personal`. In that case, Microsoft's package removes the value completely.
-
-## Personal data in an existing application
-
-You can also start without any attributes. One line removes values with a name that usually contains personal data:
-
-```csharp
-// Keep this after all other logging registrations
-builder.Logging.RedactPersonalData();
-```
-
-```csharp
-logger.LogInformation("Sent to [{CustomerEmail}]", email);   // Sent to []
-```
+### Which names are recognized
 
 Redactly looks at the last words of a name, and ignores casing and separators. So `Email`, `customer_email` and `CustomerEmail` are redacted, but `EmailCount` and `HasEmail` are not. This applies to placeholders, properties and dictionary keys. The built-in names are in English, Dutch, German and French.
 
@@ -131,11 +121,9 @@ Redactly looks at the last words of a name, and ignores casing and separators. S
 
 **Generic names are not redacted.** `Name`, `Address`, `Location` and `UserId` often have another meaning. Register them yourself if they contain personal data in your application.
 
-You can change or extend every part:
+### Change or extend it
 
 ```csharp
-builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(PersonalData.BankAccount));
-
 builder.Logging.RedactPersonalData(x => x
     .Except(PersonalData.IpAddress)                           // turn off the built-in names of a category
     .RedactPlaceholder("Debtor", PersonalData.Name)           // add a name
@@ -147,6 +135,45 @@ These options also work with `RedactLogStatements`, and you can call both method
 
 > [!IMPORTANT]
 > The GDPR has no fixed list of personal data. Any information about an identifiable person counts. These names are a good start, but they don't make your application compliant.
+
+## Mark your own sensitive data
+
+Use attributes when a name is not clear enough, or when the data is specific to your company.
+
+**1. Define a type of data and an attribute**, based on Microsoft's classes:
+
+```csharp
+public static class Sensitive
+{
+    public static DataClassification Contract => new("MyCompany", nameof(Contract));
+}
+
+public sealed class ContractDataAttribute() : DataClassificationAttribute(Sensitive.Contract);
+```
+
+You can also use a type from Redactly, such as `DataClassificationAttribute(PersonalData.BankAccount)`.
+
+**2. Mark the property** with your attribute:
+
+```csharp
+public record Order([ContractData] string Code, decimal Amount);
+```
+
+**3. Turn on Redactly:**
+
+```csharp
+builder.Logging.RedactLogStatements();
+```
+
+**4. Log as you always do:**
+
+```csharp
+logger.LogInformation("Received {Order}", order);   // Received Order { Code = , Amount = 25 }
+```
+
+`Code` is empty because no redactor is registered for `Sensitive.Contract`. You can register one with `AddRedaction`, as shown above.
+
+`RedactLogStatements` does not use the built-in names. Call `RedactPersonalData` as well if you want both.
 
 ## How sensitive values are found
 
@@ -161,7 +188,7 @@ A `string` doesn't know which property it came from. So for `LogInformation("{Ib
 ```csharp
 builder.Logging.RedactLogStatements(x => x
     .RedactPlaceholdersFrom(typeof(Payment).Assembly)      // the names of all marked properties
-    .RedactPlaceholder("AccountNumber", Sensitive.Iban));  // a name of your own
+    .RedactPlaceholder("AccountNumber", PersonalData.BankAccount));  // a name of your own
 ```
 
 Names are not case-sensitive. They also apply to dictionary keys, and to properties without an attribute.
@@ -173,7 +200,7 @@ Names are not case-sensitive. They also apply to dictionary keys, and to propert
 Use this when the name doesn't say what the value is:
 
 ```csharp
-logger.LogInformation("Invalid value {Value}", value.AsSensitive(Sensitive.Iban));
+logger.LogInformation("Invalid value {Value}", value.AsSensitive(PersonalData.BankAccount));
 ```
 
 A marked value is safe by default. Without Redactly, it is logged as `***`.
