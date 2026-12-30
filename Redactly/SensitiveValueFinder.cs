@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
+using Reflectify;
 
 namespace Redactly;
 
@@ -65,22 +66,22 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
                 : [],
             ITuple tuple => Enumerable.Range(0, tuple.Length)
                 .SelectMany(index => Find($"{path}.Item{index + 1}", tuple[index], inherited: null, parents)),
-            _ when SensitiveTypeInspector.IsKeyValuePair(value.GetType()) => FindInPair(path, value, parents),
+            _ when value.GetType().IsKeyValuePair() => FindInPair(path, value, parents),
             _ => type.Properties.SelectMany(property =>
                 Find($"{path}.{property.Property.Name}", GetValue(property.Property, value), property.Classification, parents))
         };
     }
 
     private IEnumerable<SensitiveValue> FindInItem(string path, object? item, object[] parents) =>
-        item is not null && SensitiveTypeInspector.IsKeyValuePair(item.GetType())
+        item is not null && item.GetType().IsKeyValuePair()
             ? FindInPair(path, item, parents)
             : Find($"{path}[]", item, inherited: null, parents);
 
     private IEnumerable<SensitiveValue> FindInPair(string path, object pair, object[] parents)
     {
         Type type = pair.GetType();
-        object? key = type.GetProperty(nameof(KeyValuePair<object, object>.Key))!.GetValue(pair);
-        object? value = type.GetProperty(nameof(KeyValuePair<object, object>.Value))!.GetValue(pair);
+        object? key = type.GetProperty(nameof(KeyValuePair<,>.Key))!.GetValue(pair);
+        object? value = type.GetProperty(nameof(KeyValuePair<,>.Value))!.GetValue(pair);
 
         return FindInEntry(path, key, value, parents);
     }

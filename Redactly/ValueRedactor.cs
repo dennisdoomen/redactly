@@ -124,8 +124,8 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
     private string RedactPair(object pair, int depth, List<object> path)
     {
         Type type = pair.GetType();
-        object? key = type.GetProperty(nameof(KeyValuePair<object, object>.Key))!.GetValue(pair);
-        object? value = type.GetProperty(nameof(KeyValuePair<object, object>.Value))!.GetValue(pair);
+        object? key = type.GetProperty(nameof(KeyValuePair<,>.Key))!.GetValue(pair);
+        object? value = type.GetProperty(nameof(KeyValuePair<,>.Value))!.GetValue(pair);
 
         return RedactEntry(key, value, classification: null, depth, path);
     }

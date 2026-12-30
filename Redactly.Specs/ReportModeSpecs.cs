@@ -1,5 +1,4 @@
 using System.Collections;
-using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.Logging;
 
 // The specs verify ordinary log statements

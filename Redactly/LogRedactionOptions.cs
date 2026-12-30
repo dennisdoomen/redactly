@@ -32,9 +32,9 @@ public sealed class LogRedactionOptions
     internal bool UsePersonalDataNames { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether sensitive values are only reported.
+    /// Gets a value indicating whether sensitive values are only reported.
     /// </summary>
-    internal bool IsReportOnly { get; set; }
+    internal bool IsReportOnly { get; private set; }
 
     /// <summary>
     /// Gets or sets the registration that wraps the logger factory, to prevent that it is wrapped twice.
