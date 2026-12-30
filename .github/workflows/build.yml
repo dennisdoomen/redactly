@@ -18,6 +18,8 @@ jobs:
 
     env:
       DOTNET_NOLOGO: false
+      # The condition of a step cannot use secrets
+      HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
 
     permissions:
       id-token: write
@@ -41,7 +43,7 @@ jobs:
 
     - name: Setup Java (required by SonarCloud's scanner)
       uses: actions/setup-java@v5
-      if: ${{ secrets.SONAR_TOKEN != '' }}
+      if: env.HAS_SONAR_TOKEN == 'true'
       with:
         distribution: 'temurin'
         java-version: '17'
