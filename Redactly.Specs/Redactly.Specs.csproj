@@ -6,7 +6,6 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-        <TestingPlatformDotnetTestSupport>false</TestingPlatformDotnetTestSupport>
         <IsPackable>false</IsPackable>
         <OutputType>Exe</OutputType>
     </PropertyGroup>
@@ -16,13 +15,15 @@
     </ItemGroup>
 
     <ItemGroup>
-      <PackageReference Include="xunit.v3" Version="3.2.2" />
-      <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <!-- xUnit without Microsoft.Testing.Platform, because the build still uses VSTest for the tests and the coverage -->
+      <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
+      <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
         <PrivateAssets>all</PrivateAssets>
         <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
       </PackageReference>
+      <!-- Version 11 does not support .NET 8 -->
       <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-      <PackageReference Include="FluentAssertions" Version="8.11.0" />
+      <PackageReference Include="FluentAssertions" Version="8.12.1" />
       <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
       <PackageReference Include="coverlet.collector" Version="10.1.1" PrivateAssets="all">
         <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
