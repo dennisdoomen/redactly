@@ -57,7 +57,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// <summary>
     /// A tuple of a name and a value is a common way to log one value in a scope. Returns an empty text for other tuples.
     /// </summary>
-    public static string GetNameInTuple(ITuple tuple) => tuple.Length == 2 && tuple[0] is string name ? name : "";
+    public static string GetNameInTuple(ITuple tuple) => tuple is { Length: 2 } && tuple[0] is string name ? name : "";
 
     private static FrozenDictionary<string, DataClassification> GetRegisteredNames(LogRedactionOptions options)
     {
