@@ -52,38 +52,67 @@ You only install Redactly. It brings in Microsoft's packages.
 
 ## Getting started
 
-Add one line. You don't need attributes, and you don't have to change your log statements:
+Redactly has one setup method: `RedactLogStatements`. Call it after all other logging registrations. You don't have to change your log statements.
+
+### Without options: only what you marked
 
 ```csharp
-// Redactly. Keep this after all other logging registrations.
+builder.Logging.RedactLogStatements();
+```
+
+Redactly now hides the values that you marked as sensitive, and nothing else. You can mark a property with an attribute, or mark a single value with `AsSensitive`:
+
+```csharp
+public record Patient([HealthData] string Diagnosis, string Email);
+
+logger.LogInformation("Received {Patient}", patient);
+// Received Patient { Diagnosis = , Email = jan@example.com }
+
+logger.LogInformation("Unknown value [{Value}]", value.AsSensitive(PersonalData.BankAccount));
+// Unknown value []
+```
+
+`Email` is still in the log, because it is not marked. **So if your code has no marks yet, this call alone hides nothing.**
+
+### With `RedactPersonalData`: also common personal data
+
+```csharp
 builder.Logging.RedactLogStatements(x => x.RedactPersonalData());
 ```
 
-`RedactPersonalData` is an option. It removes values with a name that usually contains personal data:
+Redactly now also hides values with a name that usually contains personal data, such as `Email`. You don't need any marks for this, so it is a good start for an existing application:
 
 ```csharp
-logger.LogInformation("Sent to [{CustomerEmail}]", email);   // Sent to []
+logger.LogInformation("Received {Patient}", patient);
+// Received Patient { Diagnosis = , Email =  }
+
+logger.LogInformation("Sent to [{Email}]", patient.Email);
+// Sent to []
 ```
 
-### Choose how a value is hidden
+### The difference
 
-By default, the value is removed completely. This is the default of Microsoft's package. Use Microsoft's `AddRedaction` to show a part of the value instead:
+| What you log | No options | With `RedactPersonalData` |
+|---|---|---|
+| An object with a marked property | Hidden | Hidden |
+| A value with `AsSensitive` | Hidden | Hidden |
+| An object with an unmarked property called `Email` | **Visible** | Hidden |
+| A single value, such as `{Email}` | **Visible** | Hidden |
 
-```csharp
-// Microsoft's method, with a type of data from Redactly and your own redactor
-builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(PersonalData.BankAccount));
-```
+There are more options, for example to [add your own names](#change-or-extend-it) or to [try Redactly without changing your logs](#try-it-without-changing-your-logs).
 
-```csharp
-logger.LogInformation("Invalid IBAN {Iban}", payment.Iban);   // Invalid IBAN NL91***
-```
+## Choose how a value is hidden
 
-<details>
-<summary>Your own <code>IbanRedactor</code>, based on Microsoft's <code>Redactor</code></summary>
+In the examples above, the hidden values are empty. That is the default. If you want to see something else, such as the first characters of an IBAN, you need a *redactor*. This is a small class that receives the original value and writes the text for the log.
+
+Redactors are part of Microsoft's packages. You need two steps.
+
+**1. Write a redactor.** This one keeps the first four characters:
 
 ```csharp
 public sealed class IbanRedactor : Redactor
 {
+    // The length of the text that Redact writes
     public override int GetRedactedLength(ReadOnlySpan<char> input) => Math.Min(4, input.Length) + 3;
 
     public override int Redact(ReadOnlySpan<char> source, Span<char> destination)
@@ -96,7 +125,34 @@ public sealed class IbanRedactor : Redactor
 }
 ```
 
-</details>
+**2. Choose the type of data that it is for**, using Microsoft's `AddRedaction`:
+
+```csharp
+builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(PersonalData.BankAccount));
+
+builder.Logging.RedactLogStatements(x => x.RedactPersonalData());
+```
+
+Bank accounts now use your redactor. All other types of data are still removed completely:
+
+```csharp
+logger.LogInformation("Invalid IBAN {Iban} for [{Email}]", iban, email);
+// Invalid IBAN NL91*** for []
+```
+
+This is what happens for `{Iban}`:
+
+1. Redactly recognizes the name `Iban`. Its type of data is `PersonalData.BankAccount`.
+2. Redactly asks Microsoft's package for the redactor of that type. This is your `IbanRedactor`.
+3. The redactor turns `NL91ABNA0417164300` into `NL91***`, and only that text reaches the log.
+
+It works the same for a property with `[BankAccountData]`, because that attribute has the same type of data.
+
+To use one redactor for all other types, add `SetFallbackRedactor<MyRedactor>()` inside `AddRedaction`.
+
+## Personal data by name
+
+These sections are about the option `RedactPersonalData`.
 
 ### Which names are recognized
 
