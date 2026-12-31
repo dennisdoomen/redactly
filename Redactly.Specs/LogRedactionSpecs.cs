@@ -227,7 +227,7 @@ public class LogRedactionSpecs
             node.Next = node;
 
             // Act
-            log.Logger.LogInformation("{Node}", node);
+            log.Logger.LogInformation("{@Node}", node);
 
             // Assert
             log.Message.Should().Be("Node { Number = NL99***, Next = [circular] }");
@@ -245,7 +245,7 @@ public class LogRedactionSpecs
             }
 
             // Act
-            log.Logger.LogInformation("{Node}", node);
+            log.Logger.LogInformation("{@Node}", node);
 
             // Assert
             log.Message.Should().Contain("Next = [max depth]");
@@ -272,7 +272,7 @@ public class LogRedactionSpecs
             using var log = new LogCapture();
 
             // Act
-            log.Logger.LogInformation("{Value}", new ThrowingProperty());
+            log.Logger.LogInformation("{@Value}", new ThrowingProperty());
 
             // Assert
             log.Message.Should().Be("ThrowingProperty { Number = [error] }");

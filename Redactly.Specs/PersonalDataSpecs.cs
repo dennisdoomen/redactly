@@ -239,7 +239,7 @@ public class PersonalDataSpecs
                 .RedactProperty<NetworkCredential>(credential => credential.Domain, PersonalData.OnlineId));
 
             // Act
-            log.Logger.LogInformation("{Credential}", new NetworkCredential("user", "password", Secret));
+            log.Logger.LogInformation("{@Credential}", new NetworkCredential("user", "password", Secret));
 
             // Assert
             log.Message.Should().Contain("Domain = [redacted]");
@@ -311,7 +311,7 @@ public class PersonalDataSpecs
             using LogCapture log = CapturePersonalData(x => x.MapAttribute<PrivateAttribute>(PersonalData.Name));
 
             // Act
-            log.Logger.LogInformation("{Property} {Parameter} {Type}",
+            log.Logger.LogInformation("{@Property} {Parameter} {Type}",
                 new PrivateProperty { Value = Secret }, new PrivateParameter(Secret), new PrivateType(Secret));
 
             // Assert

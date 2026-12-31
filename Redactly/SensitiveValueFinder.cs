@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
 using Reflectify;
@@ -15,19 +14,17 @@ namespace Redactly;
 /// </remarks>
 internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
 {
-    private const int MaxDepth = 8;
-    private const int MaxItems = 100;
-
     /// <summary>
     /// Finds the sensitive values in a value that is logged under the given name.
     /// </summary>
     public IEnumerable<SensitiveValue> Find(string name, object? value) =>
-        Find(name.TrimStart('@', '$'), value, inspector.ClassifyName(name), []);
+        Find(name.TrimStart('@', '$'), value, inspector.ClassifyName(name), []).Take(ValueContents.MaxValues);
 
     /// <summary>
     /// Finds the sensitive values in a state that has no name.
     /// </summary>
-    public IEnumerable<SensitiveValue> Find(object state) => Find(state.GetType().Name, state, inherited: null, []);
+    public IEnumerable<SensitiveValue> Find(object state) =>
+        Find(state.GetType().Name, state, inherited: null, []).Take(ValueContents.MaxValues);
 
     private IEnumerable<SensitiveValue> Find(string path, object? value, DataClassification? inherited, object[] parents)
     {
@@ -48,7 +45,7 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
         }
 
         bool canSkip = !type.MayContainSensitiveData
-            || parents.Length > MaxDepth
+            || parents.Length > ValueContents.MaxDepth
             || Array.Exists(parents, parent => ReferenceEquals(parent, value));
 
         return canSkip ? [] : FindInContents(path, value, type, [.. parents, value]);
@@ -58,17 +55,19 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
     {
         return value switch
         {
-            IDictionary dictionary => dictionary.Keys.Cast<object>()
-                .Take(MaxItems)
-                .SelectMany(key => FindInEntry(path, key, dictionary[key], parents)),
-            IEnumerable items => HasFixedSize(items)
-                ? items.Cast<object?>().Take(MaxItems).SelectMany(item => FindInItem(path, item, parents))
-                : [],
-            ITuple tuple => Enumerable.Range(0, tuple.Length)
-                .SelectMany(index => Find($"{path}.Item{index + 1}", tuple[index], inherited: null, parents)),
+            IDictionary dictionary => ValueContents.ReadEntries(dictionary)
+                .Take(ValueContents.MaxItems)
+                .SelectMany(entry => FindInEntry(path, entry.Key, entry.Value, parents)),
+            IEnumerable items => type.IsLazy
+                ? []
+                : ValueContents.ReadItems(items, type)
+                    .Take(ValueContents.MaxItems)
+                    .SelectMany(item => FindInItem(path, item, parents)),
+            ITuple tuple => FindInTuple(path, tuple, parents),
             _ when value.GetType().IsKeyValuePair() => FindInPair(path, value, parents),
-            _ => type.Properties.SelectMany(property =>
-                Find($"{path}.{property.Property.Name}", GetValue(property.Property, value), property.Classification, parents))
+            _ => type.Members.SelectMany(member => member.TryGetValue(value, out object? memberValue)
+                ? Find($"{path}.{member.Name}", memberValue, member.Classification, parents)
+                : [])
         };
     }
 
@@ -77,12 +76,17 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
             ? FindInPair(path, item, parents)
             : Find($"{path}[]", item, inherited: null, parents);
 
+    private IEnumerable<SensitiveValue> FindInTuple(string path, ITuple tuple, object[] parents)
+    {
+        DataClassification? named = inspector.ClassifyName(SensitiveTypeInspector.GetNameInTuple(tuple));
+
+        return Enumerable.Range(0, tuple.Length)
+            .SelectMany(index => Find($"{path}.Item{index + 1}", tuple[index], index == 1 ? named : null, parents));
+    }
+
     private IEnumerable<SensitiveValue> FindInPair(string path, object pair, object[] parents)
     {
-        Type type = pair.GetType();
-        object? key = type.GetProperty(nameof(KeyValuePair<,>.Key))!.GetValue(pair);
-        object? value = type.GetProperty(nameof(KeyValuePair<,>.Value))!.GetValue(pair);
-
+        (object? key, object? value) = ValueContents.ReadPair(pair);
         return FindInEntry(path, key, value, parents);
     }
 
@@ -93,24 +97,9 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
     {
         string name = key?.ToString() ?? "";
         DataClassification? classification = inspector.ClassifyName(name);
+        string valuePath = classification is null ? $"{path}[]" : $"{path}[{name}]";
 
-        return Find(classification is null ? $"{path}[]" : $"{path}[{name}]", value, classification, parents);
-    }
-
-    private static bool HasFixedSize(IEnumerable items) => items is ICollection
-        || items.GetType().GetInterfaces().Any(type => type.IsGenericType
-            && (type.GetGenericTypeDefinition() == typeof(ICollection<>)
-                || type.GetGenericTypeDefinition() == typeof(IReadOnlyCollection<>)));
-
-    private static object? GetValue(PropertyInfo property, object owner)
-    {
-        try
-        {
-            return property.GetValue(owner);
-        }
-        catch (TargetInvocationException)
-        {
-            return null;
-        }
+        return Find($"{path}[].Key", key, inherited: null, parents)
+            .Concat(Find(valuePath, value, classification, parents));
     }
 }

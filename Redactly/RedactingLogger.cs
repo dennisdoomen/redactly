@@ -21,17 +21,9 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
         {
             RedactTags(generatedState);
         }
-        else if (state is IReadOnlyList<KeyValuePair<string, object?>> pairs)
+        else if (TryRedactState(state) is { } redactedState)
         {
-            if (redactor.TryRedact(pairs) is { } redactedState)
-            {
-                inner.Log(logLevel, eventId, redactedState, exception, static (redacted, _) => redacted.ToString());
-                return;
-            }
-        }
-        else if (state is not string && redactor.NeedsRedaction("", state))
-        {
-            inner.Log(logLevel, eventId, RedactToText(state), exception, static (redacted, _) => redacted);
+            inner.Log(logLevel, eventId, redactedState, exception, static (redacted, _) => redacted.ToString()!);
             return;
         }
         else
@@ -45,18 +37,21 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull
     {
-        if (state is IEnumerable<KeyValuePair<string, object?>> pairs)
+        if (state is ICollection<KeyValuePair<string, object?>> { IsReadOnly: false } changeablePairs)
         {
-            IReadOnlyList<KeyValuePair<string, object?>> list =
-                state as IReadOnlyList<KeyValuePair<string, object?>> ?? pairs.ToList();
-
-            return redactor.TryRedact(list) is { } redactedState
-                ? inner.BeginScope(redactedState)
-                : inner.BeginScope(state);
+            return inner.BeginScope(new RedactedScope(changeablePairs, redactor));
         }
 
-        return state is not string && redactor.NeedsRedaction("", state)
-            ? inner.BeginScope(RedactToText(state))
+        // Some logging libraries recognize a tuple as a name and a value
+        if (state is ValueTuple<string, object?> pair)
+        {
+            return inner.BeginScope(redactor.TryRedact(pair.Item1, pair.Item2, out object? redacted)
+                ? (pair.Item1, redacted)
+                : pair);
+        }
+
+        return TryRedactState(state) is { } redactedState
+            ? inner.BeginScope(redactedState)
             : inner.BeginScope(state);
     }
 
@@ -69,12 +64,57 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
         for (int index = 0; index < state.TagsCount; index++)
         {
             (string name, object? value) = state.TagArray[index];
-            if (name != MessageTemplate.OriginalFormatKey && redactor.NeedsRedaction(name, value))
+            if (name != MessageTemplate.OriginalFormatKey && redactor.TryRedact(name, value, out object? redacted))
             {
-                state.TagArray[index] = new KeyValuePair<string, object?>(name, redactor.Redact(name, value));
+                state.TagArray[index] = new KeyValuePair<string, object?>(name, redacted);
             }
         }
     }
 
-    private string RedactToText(object? state) => ValueRedactor.ToText(redactor.Redact("", state)) ?? "";
+    /// <summary>
+    /// Returns <c>null</c> when the state doesn't contain anything to redact.
+    /// </summary>
+    private object? TryRedactState(object? state)
+    {
+        if (state is null or string)
+        {
+            return null;
+        }
+
+#pragma warning disable CA1031 // Redacting must never break the application
+        try
+        {
+            return TryRedactContents(state);
+        }
+        catch (Exception)
+        {
+            return ValueRedactor.Error;
+        }
+#pragma warning restore CA1031
+    }
+
+    private object? TryRedactContents(object state)
+    {
+        if (GetPairs(state) is { } pairs)
+        {
+            return redactor.TryRedact(pairs);
+        }
+
+        if (!redactor.TryRedact("", state, out object? redacted))
+        {
+            return null;
+        }
+
+        return redacted is object?[] items ? $"[{string.Join(", ", items)}]" : redacted ?? "";
+    }
+
+    private static IReadOnlyList<KeyValuePair<string, object?>>? GetPairs(object state) => state switch
+    {
+        IReadOnlyList<KeyValuePair<string, object?>> list => list,
+        IEnumerable<KeyValuePair<string, object?>> pairs => pairs.ToList(),
+        IEnumerable<KeyValuePair<string, string?>> pairs => pairs
+            .Select(pair => KeyValuePair.Create<string, object?>(pair.Key, pair.Value))
+            .ToList(),
+        _ => null
+    };
 }

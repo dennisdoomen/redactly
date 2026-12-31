@@ -14,6 +14,7 @@ internal sealed class RedactionReporter(ILogger output, SensitiveValueFinder fin
     /// </summary>
     public const string CategoryName = "Redactly";
 
+    private const string NoTemplate = "(no message template)";
     private const int MaxFindings = 1000;
 
     private static readonly Action<ILogger, string, DataClassification, string, string, Exception?> LogFinding =
@@ -39,7 +40,7 @@ internal sealed class RedactionReporter(ILogger output, SensitiveValueFinder fin
         }
         else if (state is not null and not string)
         {
-            Report(category, state.GetType().Name, () => finder.Find(state));
+            Report(category, () => state.GetType().Name, () => finder.Find(state));
         }
         else
         {
@@ -49,18 +50,22 @@ internal sealed class RedactionReporter(ILogger output, SensitiveValueFinder fin
 
     public void Report(string category, IReadOnlyCollection<KeyValuePair<string, object?>> pairs)
     {
-        string? template = pairs.LastOrDefault(pair => pair.Key == MessageTemplate.OriginalFormatKey).Value as string;
-
-        Report(category, template ?? "(no message template)", () => pairs
+        Report(category, () => FindTemplate(pairs) ?? NoTemplate, () => pairs
             .Where(pair => pair.Key != MessageTemplate.OriginalFormatKey)
             .SelectMany(pair => finder.Find(pair.Key, pair.Value)));
     }
 
-    private void Report(string category, string statement, Func<IEnumerable<SensitiveValue>> find)
+    private static string? FindTemplate(IEnumerable<KeyValuePair<string, object?>> pairs) =>
+        pairs.LastOrDefault(pair => pair.Key == MessageTemplate.OriginalFormatKey).Value as string;
+
+    private void Report(string category, Func<string> getStatement, Func<IEnumerable<SensitiveValue>> find)
     {
+        string statement = NoTemplate;
+
 #pragma warning disable CA1031 // The report must never break the application
         try
         {
+            statement = getStatement();
             foreach (SensitiveValue value in find())
             {
                 if (IsNew(category, statement, value.Path))
