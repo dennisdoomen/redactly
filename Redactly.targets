@@ -14,7 +14,9 @@
           Condition="'$(RedactlySkill)' != 'false'">
 
     <ItemGroup>
-      <_RedactlySkillSourceRoot Include="@(SourceRoot -> WithMetadataValue('SourceControl', 'git'))" />
+      <!-- Git submodules are source roots too, but they are nested in the root of the repository -->
+      <_RedactlySkillSourceRoot Include="@(SourceRoot)"
+                                Condition="'%(SourceRoot.SourceControl)' == 'git' and '%(SourceRoot.NestedRoot)' == ''" />
     </ItemGroup>
 
     <PropertyGroup>
