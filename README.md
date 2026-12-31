@@ -219,17 +219,27 @@ When you log an object, Redactly looks for marked properties. It also looks insi
 
 ### By name
 
-A `string` doesn't know which property it came from. So for `LogInformation("{Iban}", payment.Iban)`, Redactly uses the name of the placeholder. You can register names in two ways:
+When you log a single property, Redactly only receives its value. A `string` doesn't know which property it came from, so Redactly can't see the attribute:
+
+```csharp
+public record Contract([ContractData] string ContractCode);
+
+logger.LogInformation("Unknown code {ContractCode}", contract.ContractCode);   // not redacted by default
+```
+
+Redactly can use the name between the braces instead. You can register names in two ways:
 
 ```csharp
 builder.Logging.RedactLogStatements(x => x
-    .RedactNamesFrom(typeof(Payment).Assembly)                // the names of all marked properties
-    .RedactName("AccountNumber", PersonalData.BankAccount));  // a name of your own
+    // Finds all marked properties in the assembly, and redacts every value with one of their names
+    .RedactNamesOfMarkedProperties(typeof(Contract).Assembly)
+    // Redacts every value with this name
+    .RedactName("AccountNumber", PersonalData.BankAccount));
 ```
 
 Names are not case-sensitive. They also apply to dictionary keys, and to properties without an attribute.
 
-**Be careful with generic names.** If you mark a property called `Name`, `RedactNamesFrom` redacts every `{Name}` placeholder, including the name of a product.
+**Be careful with generic names.** If you mark a property called `Name`, `RedactNamesOfMarkedProperties` redacts every `{Name}` placeholder, including the name of a product.
 
 ### By marking the value
 

@@ -3,7 +3,7 @@ name: redactly
 description: >
   Helps write code that keeps sensitive data out of Microsoft.Extensions.Logging output with Redactly. Use this skill
   when code logs personal or financial data, marks properties with a DataClassificationAttribute, or calls
-  RedactLogStatements, RedactPersonalData, RedactName, RedactNamesFrom or AsSensitive.
+  RedactLogStatements, RedactPersonalData, RedactName, RedactNamesOfMarkedProperties or AsSensitive.
 ---
 
 # Redactly
@@ -16,7 +16,7 @@ Redactly applies the attributes and redactors of `Microsoft.Extensions.Complianc
 builder.Services.AddRedaction(x => x.SetRedactor<IbanRedactor>(Sensitive.Iban));
 
 // Keep this after all other logging registrations
-builder.Logging.RedactLogStatements(x => x.RedactNamesFrom(typeof(Payment).Assembly));
+builder.Logging.RedactLogStatements(x => x.RedactNamesOfMarkedProperties(typeof(Payment).Assembly));
 ```
 
 ## Common tasks

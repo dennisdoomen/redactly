@@ -62,7 +62,7 @@ namespace Redactly
         public Redactly.LogRedactionOptions MapAttribute<TAttribute>(Microsoft.Extensions.Compliance.Classification.DataClassification classification)
             where TAttribute : System.Attribute { }
         public Redactly.LogRedactionOptions RedactName(string name, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
-        public Redactly.LogRedactionOptions RedactNamesFrom(System.Reflection.Assembly assembly) { }
+        public Redactly.LogRedactionOptions RedactNamesOfMarkedProperties(System.Reflection.Assembly assembly) { }
         public Redactly.LogRedactionOptions RedactPersonalData() { }
         public Redactly.LogRedactionOptions RedactProperty<T>(System.Linq.Expressions.Expression<System.Func<T, object?>> property, Microsoft.Extensions.Compliance.Classification.DataClassification classification) { }
         public Redactly.LogRedactionOptions ReportOnly() { }

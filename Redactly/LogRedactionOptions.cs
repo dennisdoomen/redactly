@@ -75,7 +75,7 @@ public sealed class LogRedactionOptions
     /// This includes the properties that are marked with <see cref="RedactProperty{T}"/> and
     /// <see cref="MapAttribute{TAttribute}"/>. Names that are registered with <see cref="RedactName"/> keep their classification.
     /// </remarks>
-    public LogRedactionOptions RedactNamesFrom(Assembly assembly)
+    public LogRedactionOptions RedactNamesOfMarkedProperties(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 

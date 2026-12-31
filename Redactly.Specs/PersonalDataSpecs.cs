@@ -337,7 +337,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             using LogCapture log = CapturePersonalData(x => x
-                .RedactNamesFrom(typeof(PersonalDataSpecs).Assembly)
+                .RedactNamesOfMarkedProperties(typeof(PersonalDataSpecs).Assembly)
                 .MapAttribute<PrivateAttribute>(PersonalData.Name)
                 .RedactProperty<Order>(order => order.Remark, PersonalData.Name));
 

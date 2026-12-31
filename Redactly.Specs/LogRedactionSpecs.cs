@@ -103,7 +103,7 @@ public class LogRedactionSpecs
         {
             // Arrange
             using var log = new LogCapture(builder => builder
-                .RedactLogStatements(x => x.RedactNamesFrom(typeof(Payment).Assembly)));
+                .RedactLogStatements(x => x.RedactNamesOfMarkedProperties(typeof(Payment).Assembly)));
 
             // Act
             log.Logger.LogInformation("{Account} {Plain}", Iban, "abc");
@@ -118,7 +118,7 @@ public class LogRedactionSpecs
             // Arrange
             using var log = new LogCapture(builder => builder.RedactLogStatements(x => x
                 .RedactName("Account", Sensitive.Personal)
-                .RedactNamesFrom(typeof(Payment).Assembly)));
+                .RedactNamesOfMarkedProperties(typeof(Payment).Assembly)));
 
             // Act
             log.Logger.LogInformation("[{Account}]", Iban);
