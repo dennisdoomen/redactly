@@ -13,7 +13,7 @@ on:
 
 jobs:
   build:
-    name: "Build, Test, Analyze and Publish"
+    name: "Build, Test and Analyze"
     runs-on: ubuntu-latest
 
     env:
@@ -21,61 +21,52 @@ jobs:
       # The condition of a step cannot use secrets
       HAS_SONAR_TOKEN: ${{ secrets.SONAR_TOKEN != '' }}
 
+    # Only the publish job can sign and publish the package
     permissions:
-      id-token: write
-      attestations: write
-      contents: write
-      security-events: write
-      pull-requests: write
-      actions: write
+      actions: read # Read the coverage of the main branch
+      contents: read
+      pull-requests: write # Report the coverage
+      security-events: write # Upload the SARIF files
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
 
     - name: Setup .NET SDK
-      uses: actions/setup-dotnet@v6
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         global-json-file: global.json
         # The specs also run on .NET 8
         dotnet-version: 8.0.x
 
     - name: Setup Java (required by SonarCloud's scanner)
-      uses: actions/setup-java@v6
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       if: env.HAS_SONAR_TOKEN == 'true'
       with:
         distribution: 'temurin'
         java-version: '17'
 
-    - name: Log in to NuGet (Trusted Publishing)
-      id: nuget-login
-      if: startsWith(github.ref, 'refs/tags/')
-      uses: NuGet/login@v1
-      with:
-        user: ${{ vars.NUGET_USER }}
-
     - name: Run Fallout
-      run: ./build.sh
+      run: ./build.sh SmokeTestPackage
       env:
-        NugetArtifactsApiKey: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         GitHubApiKey: ${{ secrets.GITHUB_TOKEN }}
         SonarToken: ${{ secrets.SONAR_TOKEN }}
 
     - name: Check for 'lcov.info' existence
       id: check_files
-      uses: andstor/file-existence-action@v3
+      uses: andstor/file-existence-action@558493d6c74bf472d87c84eab196434afc2fa029 # v3.1.0
       with:
         files: "TestResults/reports/lcov.info"
 
     - name: Report code coverage
-      uses: k1LoW/octocov-action@v1
+      uses: k1LoW/octocov-action@a167dc0dee441b7ffc45e1b862ab55ec0d87f278 # v1.5.2
       if: steps.check_files.outputs.files_exists == 'true'
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Upload coverage badge
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: github.ref == 'refs/heads/main' && steps.check_files.outputs.files_exists == 'true'
       with:
         name: coverage-badge
@@ -86,7 +77,7 @@ jobs:
     - name: Upload InspectCode SARIF file
       if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@v4
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with:
         sarif_file: Artifacts/CodeIssues.sarif
         category: inspectcode
@@ -94,39 +85,68 @@ jobs:
     - name: Upload PackageGuard SARIF file
       if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
       continue-on-error: true
-      uses: github/codeql-action/upload-sarif@v4
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
       with:
         sarif_file: Artifacts/PackageRisk.sarif
         category: packageguard
 
-    - name: Check for NuGet package existence
-      id: check_nupkg
-      if: startsWith(github.ref, 'refs/tags/')
-      uses: andstor/file-existence-action@v3
-      with:
-        files: "Artifacts/*.nupkg"
-
-    - name: Attest NuGet package
-      uses: actions/attest@v4
-      if: startsWith(github.ref, 'refs/tags/') && steps.check_nupkg.outputs.files_exists == 'true'
-      with:
-        subject-path: ./Artifacts/*.nupkg
-
-    - name: Attest SBOM
-      uses: actions/attest@v4
-      if: startsWith(github.ref, 'refs/tags/') && steps.check_nupkg.outputs.files_exists == 'true'
-      with:
-        subject-path: ./Artifacts/*.nupkg
-        sbom-path: ./Artifacts/bom.json
-
     - name: Upload artifacts
       if: always()
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: linux-artifacts
         path: |
           ./Artifacts/*
+          !./Artifacts/SmokeTest/**
           ./TestResults/*.trx
+
+  publish-package:
+    name: "Publish Package"
+    needs: [ build ]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write # Sign the attestations and log in to NuGet
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+
+    - name: Setup .NET SDK
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: global.json
+
+    - name: Download the package
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: linux-artifacts
+
+    - name: Attest NuGet package
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ./Artifacts/*.nupkg
+
+    - name: Attest SBOM
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: ./Artifacts/*.nupkg
+        sbom-path: ./Artifacts/bom.json
+
+    - name: Log in to NuGet (Trusted Publishing)
+      id: nuget-login
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      with:
+        user: ${{ vars.NUGET_USER }}
+
+    # The build job has already executed the other targets
+    - name: Push the package
+      run: ./build.sh Push --skip
+      env:
+        NugetArtifactsApiKey: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
 
   publish-test-results:
     name: "Publish Tests Results"
@@ -139,12 +159,12 @@ jobs:
 
     steps:
     - name: Download Artifacts
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         path: artifacts
 
     - name: Publish Test Results
-      uses: EnricoMi/publish-unit-test-result-action@v2
+      uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
       with:
         comment_mode: always
         files: "artifacts/**/**/*.trx"
