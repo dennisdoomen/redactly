@@ -107,8 +107,64 @@ public class ReportModeSpecs
         }
     }
 
+    public class FailingStates
+    {
+        [Fact]
+        public void A_state_that_cannot_be_read_does_not_break_the_application()
+        {
+            // Arrange
+            using LogCapture log = CaptureReport();
+
+            // Act
+            Action act = () => log.Logger.Log(LogLevel.Information, new EventId(1), new FailingState(), null, (_, _) => "text");
+
+            // Assert
+            act.Should().NotThrow();
+            log.Report.Should().ContainSingle().Which.Should().Contain("could not inspect");
+        }
+
+        /// <summary>
+        /// Can only be read once. The log provider of the specs reads it before the report does.
+        /// </summary>
+        private sealed class FailingState : IReadOnlyCollection<KeyValuePair<string, object?>>
+        {
+            private bool isRead;
+
+            public int Count => 0;
+
+            public IEnumerator<KeyValuePair<string, object?>> GetEnumerator()
+            {
+                if (isRead)
+                {
+                    throw new InvalidOperationException(Secret);
+                }
+
+                isRead = true;
+                return Enumerable.Empty<KeyValuePair<string, object?>>().GetEnumerator();
+            }
+
+            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+            public override string ToString() => "failing";
+        }
+    }
+
     public class Findings
     {
+        [Fact]
+        public void Keys_and_values_after_a_name_are_found()
+        {
+            // Arrange
+            using LogCapture log = CaptureReport();
+
+            // Act
+            log.Logger.LogInformation("{Counts} {Pair}",
+                new Dictionary<Customer, int> { [new Customer(12, Secret)] = 1 }, ("Email", Secret));
+
+            // Assert
+            GetPaths(log).Should().Equal("Counts[].Key.Email", "Pair.Item2");
+        }
+
         [Fact]
         public void A_finding_tells_where_the_value_is_logged_but_not_the_value()
         {

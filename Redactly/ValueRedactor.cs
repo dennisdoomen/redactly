@@ -1,8 +1,6 @@
 using System.Collections;
 using System.Globalization;
-using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Text;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
 using Reflectify;
@@ -12,10 +10,15 @@ namespace Redactly;
 /// <summary>
 /// Replaces sensitive values, including the ones inside objects and collections.
 /// </summary>
+/// <remarks>
+/// A value without anything to redact is returned as is, so that it is logged in the same way as without Redactly.
+/// </remarks>
 internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOptions options)
 {
-    private const int MaxDepth = 8;
-    private const int MaxItems = 100;
+    /// <summary>
+    /// Replaces a value that can't be read.
+    /// </summary>
+    public const string Error = "[error]";
 
     private readonly SensitiveTypeInspector inspector = new(options);
 
@@ -29,26 +32,46 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         for (int index = 0; index < pairs.Count; index++)
         {
             (string name, object? value) = pairs[index];
-            if (name != MessageTemplate.OriginalFormatKey && NeedsRedaction(name, value))
+            if (name != MessageTemplate.OriginalFormatKey && TryRedact(name, value, out object? redacted))
             {
                 copy ??= pairs.ToArray();
-                copy[index] = new KeyValuePair<string, object?>(name, Redact(name, value));
+                copy[index] = new KeyValuePair<string, object?>(name, redacted);
             }
         }
 
         return copy is null ? null : new RedactedState(copy);
     }
 
-    public bool NeedsRedaction(string name, object? value) => value is not null
-        && (inspector.ClassifyName(name) is not null || inspector.Inspect(value.GetType()).MayContainSensitiveData);
+    /// <summary>
+    /// Returns <c>false</c> when the value doesn't contain anything to redact.
+    /// </summary>
+    public bool TryRedact(string name, object? value, out object? redacted)
+    {
+        redacted = value is null ? null : Redact(name, value);
+        return !ReferenceEquals(redacted, value);
+    }
 
-    public object? Redact(string name, object? value) => Redact(value, inspector.ClassifyName(name), depth: 0, []);
+    private object? Redact(string name, object value)
+    {
+#pragma warning disable CA1031 // Redacting must never break the application, for example when a type can't be loaded
+        try
+        {
+            DataClassification? classification = inspector.ClassifyName(name);
+            if (classification is null && !inspector.Inspect(value.GetType()).MayContainSensitiveData)
+            {
+                return value;
+            }
 
-    public static string? ToText(object? value) => value is object?[] items
-        ? $"[{string.Join(", ", items)}]"
-        : Convert.ToString(value, CultureInfo.InvariantCulture);
+            return Redact(value, classification, new RedactionContext { ShowMembers = name.StartsWith('@') });
+        }
+        catch (Exception)
+        {
+            return Error;
+        }
+#pragma warning restore CA1031
+    }
 
-    private object? Redact(object? value, DataClassification? inherited, int depth, List<object> path)
+    private object? Redact(object? value, DataClassification? inherited, RedactionContext context)
     {
         if (value is null)
         {
@@ -57,63 +80,80 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
 
         if (value is ClassifiedValue classified)
         {
-            return Redact(classified.Value, classified.Classification, depth, path);
+            context.MarkChange();
+            return Redact(classified.Value, classified.Classification, context);
         }
 
-        if (depth > MaxDepth)
+        if (!context.TryCountValue())
         {
-            return "[max depth]";
+            context.MarkChange();
+            return "[max size]";
         }
 
         SensitiveType type = inspector.Inspect(value.GetType());
         DataClassification? classification = inherited ?? type.Classification;
 
         // The items of a marked collection are redacted one by one
-        bool isCollection = value is IEnumerable and not string;
-        if (classification is not null && !isCollection)
+        if (classification is not null && !type.HasItems)
         {
-            return redactors.GetRedactor(classification.Value).Redact(Convert.ToString(value, CultureInfo.InvariantCulture));
+            context.MarkChange();
+            return redactors.GetRedactor(classification.Value).Redact(ToSingleText(value));
         }
 
-        if (classification is null && !type.MayContainSensitiveData)
-        {
-            return value;
-        }
+        return classification is null && !type.MayContainSensitiveData
+            ? value
+            : RedactNested(value, type, classification, context);
+    }
 
-        if (path.Exists(parent => ReferenceEquals(parent, value)))
+    private object RedactNested(object value, SensitiveType type, DataClassification? classification, RedactionContext context)
+    {
+        if (context.Parents.Exists(parent => ReferenceEquals(parent, value)))
         {
             return "[circular]";
         }
 
-        path.Add(value);
+        if (context.Parents.Count > ValueContents.MaxDepth)
+        {
+            context.MarkChange();
+            return "[max depth]";
+        }
+
+        int changes = context.Changes;
+        context.Parents.Add(value);
         try
         {
-            return RedactContents(value, type, classification, depth + 1, path);
+            object contents = RedactContents(value, type, classification, context);
+            return context.Changes == changes ? value : contents;
         }
+#pragma warning disable CA1031 // A collection can fail, for example because another thread changes it
+        catch (Exception)
+        {
+            context.MarkChange();
+            return Error;
+        }
+#pragma warning restore CA1031
         finally
         {
-            path.RemoveAt(path.Count - 1);
+            context.Parents.RemoveAt(context.Parents.Count - 1);
         }
     }
 
-    private object RedactContents(object value, SensitiveType type, DataClassification? classification, int depth,
-        List<object> path)
+    private object RedactContents(object value, SensitiveType type, DataClassification? classification, RedactionContext context)
     {
         return value switch
         {
-            IDictionary dictionary => RedactDictionary(dictionary, classification, depth, path),
-            IEnumerable items => RedactItems(items, classification, depth, path),
-            ITuple tuple => RedactTuple(tuple, depth, path),
-            _ when value.GetType().IsKeyValuePair() => RedactPair(value, depth, path),
-            _ => RedactProperties(value, type, depth, path)
+            IDictionary dictionary => RedactDictionary(dictionary, classification, context),
+            IEnumerable items => RedactItems(items, type, classification, context),
+            ITuple tuple => RedactTuple(tuple, context),
+            _ when value.GetType().IsKeyValuePair() => RedactPair(value, context),
+            _ => RedactMembers(value, type, context)
         };
     }
 
-    private string RedactDictionary(IDictionary dictionary, DataClassification? classification, int depth, List<object> path)
+    private string RedactDictionary(IDictionary dictionary, DataClassification? classification, RedactionContext context)
     {
-        IEnumerable<string> entries = dictionary.Keys.Cast<object>()
-            .Take(MaxItems)
-            .Select(key => RedactEntry(key, dictionary[key], classification, depth, path));
+        IEnumerable<string> entries = context.Limit(ValueContents.ReadEntries(dictionary))
+            .Select(entry => RedactEntry(entry.Key, entry.Value, classification, context));
 
         return $"{{ {string.Join(", ", entries)} }}";
     }
@@ -121,64 +161,98 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
     /// <summary>
     /// Handles the items of dictionaries that don't implement <see cref="IDictionary"/>.
     /// </summary>
-    private string RedactPair(object pair, int depth, List<object> path)
+    private string RedactPair(object pair, RedactionContext context)
     {
-        Type type = pair.GetType();
-        object? key = type.GetProperty(nameof(KeyValuePair<,>.Key))!.GetValue(pair);
-        object? value = type.GetProperty(nameof(KeyValuePair<,>.Value))!.GetValue(pair);
-
-        return RedactEntry(key, value, classification: null, depth, path);
+        (object? key, object? value) = ValueContents.ReadPair(pair);
+        return RedactEntry(key, value, classification: null, context);
     }
 
-    private string RedactEntry(object? key, object? value, DataClassification? classification, int depth, List<object> path)
+    private string RedactEntry(object? key, object? value, DataClassification? classification, RedactionContext context)
     {
-        DataClassification? entryClassification = classification ?? inspector.ClassifyName(key?.ToString() ?? "");
-        return $"{key} = {ToText(Redact(value, entryClassification, depth, path))}";
+        DataClassification? valueClassification = classification ?? inspector.ClassifyName(key?.ToString() ?? "");
+
+        string? keyText = ToText(Redact(key, classification, context), context);
+        string? valueText = ToText(Redact(value, valueClassification, context), context);
+        return $"{keyText} = {valueText}";
     }
 
-    private object?[] RedactItems(IEnumerable items, DataClassification? classification, int depth, List<object> path) =>
-        items.Cast<object?>()
-            .Take(MaxItems)
-            .Select(object? (item) => ToText(Redact(item, classification, depth, path)))
+    private object RedactItems(IEnumerable items, SensitiveType type, DataClassification? classification,
+        RedactionContext context)
+    {
+        bool isNested = context.Parents.Count > 1;
+        if (type.IsLazy)
+        {
+            // The items can be different, or gone, when they are read again. So the original value can't be passed on.
+            context.MarkChange();
+            if (isNested && !context.ShowMembers)
+            {
+                return items.GetType().ToString();
+            }
+        }
+
+        object?[] texts = context.Limit(ValueContents.ReadItems(items, type))
+            .Select(object? (item) => classification is null && item?.GetType().IsKeyValuePair() == true
+                ? RedactPair(item, context)
+                : ToText(Redact(item, classification, context), context))
             .ToArray();
 
-    private string RedactTuple(ITuple tuple, int depth, List<object> path)
+        return isNested ? $"[{string.Join(", ", texts)}]" : texts;
+    }
+
+    private string RedactTuple(ITuple tuple, RedactionContext context)
     {
+        string name = SensitiveTypeInspector.GetNameInTuple(tuple);
+
         IEnumerable<string?> items = Enumerable.Range(0, tuple.Length)
-            .Select(index => ToText(Redact(tuple[index], inherited: null, depth, path)));
+            .Select(index => Redact(tuple[index], index == 1 ? inspector.ClassifyName(name) : null, context))
+            .Select(item => ToText(item, context));
 
         return $"({string.Join(", ", items)})";
     }
 
-    private string RedactProperties(object value, SensitiveType type, int depth, List<object> path)
+    /// <summary>
+    /// Only shows the properties of an object that also shows them without Redactly, or when the log statement asks for them.
+    /// Otherwise, a property that never reached the log would become visible.
+    /// </summary>
+    private string RedactMembers(object value, SensitiveType type, RedactionContext context)
     {
-        StringBuilder text = new StringBuilder(value.GetType().Name).Append(" { ");
+        IEnumerable<string> members = type.Members
+            .Select(member => $"{member.Name} = {RedactMember(member, value, context)}")
+            .ToArray();
 
-        for (int index = 0; index < type.Properties.Length; index++)
-        {
-            SensitiveProperty property = type.Properties[index];
-            text.Append(index == 0 ? "" : ", ")
-                .Append(property.Property.Name)
-                .Append(" = ")
-                .Append(TryGetValue(property, value, out object? propertyValue)
-                    ? ToText(Redact(propertyValue, property.Classification, depth, path))
-                    : "[error]");
-        }
-
-        return text.Append(" }").ToString();
+        return type.PrintsMembers || context.ShowMembers
+            ? $"{value.GetType().Name} {{ {string.Join(", ", members)} }}"
+            : value.GetType().ToString();
     }
 
-    private static bool TryGetValue(SensitiveProperty property, object owner, out object? value)
+    private string? RedactMember(SensitiveMember member, object owner, RedactionContext context)
     {
-        try
+        if (member.TryGetValue(owner, out object? value))
         {
-            value = property.Property.GetValue(owner);
-            return true;
+            return ToText(Redact(value, member.Classification, context), context);
         }
-        catch (TargetInvocationException)
+
+        if (member.Classification is not null)
         {
-            value = null;
-            return false;
+            context.MarkChange();
         }
+
+        return Error;
     }
+
+    private static string? ToText(object? value, RedactionContext context) =>
+        context.ShowMembers && value is ICollection items
+            ? $"[{string.Join(", ", items.Cast<object?>().Take(ValueContents.MaxItems))}]"
+            : Convert.ToString(value, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Characters and bytes are redacted together, because a redactor that keeps the first characters would keep all of them.
+    /// </summary>
+    private static string? ToSingleText(object value) => value switch
+    {
+        string text => text,
+        IEnumerable<char> characters => string.Concat(characters),
+        IEnumerable<byte> bytes => Convert.ToHexString(bytes.ToArray()),
+        _ => Convert.ToString(value, CultureInfo.InvariantCulture)
+    };
 }

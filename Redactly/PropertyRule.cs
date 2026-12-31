@@ -10,5 +10,9 @@ internal sealed record PropertyRule(Type Type, string PropertyName, DataClassifi
 {
     public bool AppliesTo(Type type) => Type.IsAssignableFrom(type);
 
-    public bool AppliesTo(PropertyInfo property) => property.Name == PropertyName && AppliesTo(property.ReflectedType!);
+    /// <summary>
+    /// The owner is the inspected type, because an inherited property only knows the type that declares it.
+    /// </summary>
+    public bool AppliesTo(Type owner, MemberInfo member) =>
+        member is PropertyInfo && member.Name == PropertyName && AppliesTo(owner);
 }

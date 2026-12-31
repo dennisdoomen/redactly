@@ -41,6 +41,11 @@ internal sealed class LogCapture : IDisposable
     public IReadOnlyList<string> Scopes => provider.Scopes;
 
     /// <summary>
+    /// Gets the scopes as the objects that reached the provider.
+    /// </summary>
+    public IReadOnlyList<object?> ScopeStates => provider.ScopeStates;
+
+    /// <summary>
     /// Gets everything that reached the provider, including the structured values.
     /// </summary>
     public string AllOutput => string.Join(Environment.NewLine, provider.Output);
@@ -58,6 +63,8 @@ internal sealed class LogCapture : IDisposable
         public List<string> Messages { get; } = [];
 
         public List<string> Scopes { get; } = [];
+
+        public List<object?> ScopeStates { get; } = [];
 
         public List<string> Output { get; } = [];
 
@@ -77,6 +84,7 @@ internal sealed class LogCapture : IDisposable
         {
             scopeProvider?.ForEachScope((scope, _) =>
             {
+                ScopeStates.Add(scope);
                 Scopes.Add(Describe(scope));
                 Output.Add(Describe(scope));
             }, state: 0);

@@ -64,7 +64,11 @@ public sealed class LogRedactionOptions
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        Names[name] = classification;
+        // The message template operators are not part of the name
+        string nameWithoutOperator = name.TrimStart('@', '$');
+        ArgumentException.ThrowIfNullOrWhiteSpace(nameWithoutOperator, nameof(name));
+
+        Names[nameWithoutOperator] = classification;
         return this;
     }
 
