@@ -6,7 +6,7 @@ However, to improve that collaboration this document presents a few steps to smo
 
 ## Finding Existing Issues
 
-Before filing a new issue, please search our [issues](https://dev.azure.com/MyOrganization/MyProject/_workitems/) to check if it already exists.
+Before filing a new issue, please search our [issues](https://github.com/dennisdoomen/redactly/issues) to check if it already exists.
 
 If you do find an existing issue, please include your own feedback in the discussion.
 Instead of posting "me too", upvote the issue with 👍, as this better helps us prioritize popular issues and avoids spamming people subscribing to the issue.
@@ -62,7 +62,6 @@ Please do:
 * Ensure that changes are covered by a new or existing set of unit tests which follow the Arrange-Act-Assert syntax.
 * Also the code coverage reported by octocov must be non-decreasing unless accepted by the authors.
 * If the contribution changes the public API, the changes needs to be included by running [`AcceptApiChanges.ps1`](./AcceptApiChanges.ps1)/[`AcceptApiChanges.sh`](./AcceptApiChanges.sh) or using Rider's [Verify Support](https://plugins.jetbrains.com/plugin/17240-verify-support) plug-in.
-* TODO: any other guidelines you want people to follow
 
 Please do not:
 

@@ -12,6 +12,8 @@ updates:
 
   # Test projects, build project and Roslyn analyzers (Directory.Build.props), combined into
   # a single PR on the 1st and 15th of each month (Dependabot has no "biweekly" interval).
+  # The library project itself is left out on purpose. Its packages are part of its public contract:
+  # updating them forces consumers to update too.
   - package-ecosystem: "nuget"
     directories:
       - "/"
@@ -19,25 +21,6 @@ updates:
       - "/Redactly.Specs"
       - "/Redactly.ApiVerificationTests"
       - "/Redactly.Benchmarks"
-    schedule:
-      interval: "cron"
-      cronjob: "0 16 1,15 * *"
-      timezone: "Europe/Copenhagen"
-    cooldown:
-      default-days: 3
-    groups:
-      test-and-dev-dependencies:
-        patterns:
-          - "*"
-
-  # The library project itself. Any package it references is part of its public contract:
-  # updating it forces consumers to update too, so Dependabot must not touch it. Only the
-  # private PolySharp development dependency is allowed through.
-  # Keep this list free of the packages your library exposes to consumers.
-  - package-ecosystem: "nuget"
-    directory: "/Redactly"
-    allow:
-      - dependency-name: "PolySharp"
     schedule:
       interval: "cron"
       cronjob: "0 16 1,15 * *"

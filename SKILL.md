@@ -76,5 +76,6 @@ builder.Logging.RedactLogStatements(x => x
 * Don't use interpolated strings in log statements. Redactly can't redact them.
 * A string under an unknown placeholder name is logged in full. Register the name or use `AsSensitive`.
 * Don't put sensitive data in exception messages. They are not redacted.
-* A marked object is not found when its property is declared as a type from another assembly, such as `IDisposable`.
+* A marked object is not found when its property is declared as a type from another assembly, such as `IDisposable`, or when it is a generic type behind an interface.
+* A class with sensitive data is logged as its type name. Use `{@Payment}` to show its properties. Records always show them.
 * Without a registered redactor for a classification, the value is removed completely.
