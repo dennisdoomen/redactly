@@ -11,7 +11,7 @@ namespace Redactly;
 /// Defines which values are sensitive.
 /// </summary>
 /// <remarks>
-/// A property uses the first match of: a rule from <see cref="For{T}"/>, an attribute, a name you registered, and a built-in
+/// A property uses the first match of: a rule from <see cref="RedactProperty{T}"/>, an attribute, a name you registered, and a built-in
 /// name for personal data.
 /// </remarks>
 public sealed class LogRedactionOptions
@@ -27,9 +27,9 @@ public sealed class LogRedactionOptions
     internal HashSet<DataClassification> ExcludedCategories { get; } = [];
 
     /// <summary>
-    /// Gets or sets a value indicating whether the built-in names for personal data are used.
+    /// Gets a value indicating whether the built-in names for personal data are used.
     /// </summary>
-    internal bool UsePersonalDataNames { get; set; }
+    internal bool UsePersonalDataNames { get; private set; }
 
     /// <summary>
     /// Gets a value indicating whether sensitive values are only reported.
@@ -42,11 +42,25 @@ public sealed class LogRedactionOptions
     internal ServiceDescriptor? FactoryRegistration { get; set; }
 
     /// <summary>
+    /// Redacts values with a name that usually contains personal data, such as <c>Email</c>, <c>CustomerIban</c> or
+    /// <c>geboortedatum</c>.
+    /// </summary>
+    /// <remarks>
+    /// The value is removed completely, unless you register a redactor for its category with <c>AddRedaction</c>. See
+    /// <see cref="PersonalData"/> and <see cref="SpecialPersonalData"/> for the categories.
+    /// </remarks>
+    public LogRedactionOptions RedactPersonalData()
+    {
+        UsePersonalDataNames = true;
+        return this;
+    }
+
+    /// <summary>
     /// Redacts every value that is logged under the given name.
     /// </summary>
-    /// <param name="name">The name of the placeholder. It is not case-sensitive.</param>
+    /// <param name="name">The name of a placeholder, property or dictionary key. It is not case-sensitive.</param>
     /// <param name="classification">The type of sensitive data, which determines the redactor.</param>
-    public LogRedactionOptions RedactPlaceholder(string name, DataClassification classification)
+    public LogRedactionOptions RedactName(string name, DataClassification classification)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
@@ -55,13 +69,13 @@ public sealed class LogRedactionOptions
     }
 
     /// <summary>
-    /// Uses the names of all marked properties in the assembly as placeholder names.
+    /// Redacts every value that is logged under the name of a marked property in the assembly.
     /// </summary>
     /// <remarks>
-    /// This includes the properties that are marked with <see cref="For{T}"/> and <see cref="MapAttribute{TAttribute}"/>.
-    /// Names that are registered with <see cref="RedactPlaceholder"/> keep their classification.
+    /// This includes the properties that are marked with <see cref="RedactProperty{T}"/> and
+    /// <see cref="MapAttribute{TAttribute}"/>. Names that are registered with <see cref="RedactName"/> keep their classification.
     /// </remarks>
-    public LogRedactionOptions RedactPlaceholdersFrom(Assembly assembly)
+    public LogRedactionOptions RedactNamesOfMarkedProperties(Assembly assembly)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 
@@ -80,7 +94,7 @@ public sealed class LogRedactionOptions
     /// <exception cref="ArgumentException">
     /// The expression is not a property of <typeparamref name="T"/>, or <typeparamref name="T"/> is a collection.
     /// </exception>
-    public LogRedactionOptions For<T>(Expression<Func<T, object?>> property, DataClassification classification)
+    public LogRedactionOptions RedactProperty<T>(Expression<Func<T, object?>> property, DataClassification classification)
     {
         ArgumentNullException.ThrowIfNull(property);
 
@@ -108,9 +122,10 @@ public sealed class LogRedactionOptions
     /// Turns off the built-in names for a category, such as <see cref="PersonalData.IpAddress"/>.
     /// </summary>
     /// <remarks>
-    /// This does not affect attributes, rules or names that you registered yourself.
+    /// This only has an effect together with <see cref="RedactPersonalData"/>. It does not affect attributes,
+    /// rules or names that you registered yourself.
     /// </remarks>
-    public LogRedactionOptions Except(DataClassification category)
+    public LogRedactionOptions ExceptBuiltInNames(DataClassification category)
     {
         ExcludedCategories.Add(category);
         return this;

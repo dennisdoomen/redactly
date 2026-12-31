@@ -41,7 +41,7 @@ public class LoggingBenchmarks
                 builder.SetMinimumLevel(LogLevel.Information).AddProvider(new FormattingProvider());
                 if (Redacted)
                 {
-                    builder.RedactLogStatements(x => x.RedactPlaceholder("Iban", classification));
+                    builder.RedactLogStatements(x => x.RedactName("Iban", classification));
                 }
             })
             .BuildServiceProvider();

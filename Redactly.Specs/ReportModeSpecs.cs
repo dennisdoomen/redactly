@@ -11,9 +11,9 @@ public class ReportModeSpecs
     private const string Secret = "secret-value";
 
     private static LogCapture CaptureReport(Action<LogRedactionOptions>? configure = null) =>
-        new(builder => builder.RedactPersonalData(x =>
+        new(builder => builder.RedactLogStatements(x =>
         {
-            x.ReportOnly();
+            x.RedactPersonalData().ReportOnly();
             configure?.Invoke(x);
         }));
 
@@ -46,7 +46,7 @@ public class ReportModeSpecs
             // Arrange
             using var log = new LogCapture(builder => builder
                 .EnableRedaction()
-                .RedactPersonalData(x => x.ReportOnly()));
+                .RedactLogStatements(x => x.RedactPersonalData().ReportOnly()));
 
             // Act
             GeneratedLogMethods.MarkedParameter(log.Logger, "NL99IBAN1234567890");
@@ -61,7 +61,7 @@ public class ReportModeSpecs
         {
             // Arrange
             using var log = new LogCapture(builder => builder
-                .RedactPersonalData()
+                .RedactLogStatements(x => x.RedactPersonalData())
                 .RedactLogStatements(x => x.ReportOnly()));
 
             // Act
@@ -197,7 +197,7 @@ public class ReportModeSpecs
         public void Values_that_would_not_be_redacted_are_not_reported()
         {
             // Arrange
-            using LogCapture log = CaptureReport(x => x.Except(PersonalData.IpAddress));
+            using LogCapture log = CaptureReport(x => x.ExceptBuiltInNames(PersonalData.IpAddress));
 
             // Act
             log.Logger.LogInformation("{IpAddress} {Email} {Id}", "127.0.0.1", null, 12);
