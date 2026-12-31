@@ -17,15 +17,23 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
     /// </summary>
     private static readonly string[] QuestionWords = ["is", "has", "can"];
 
+    /// <summary>
+    /// The characters of a number at the end of a name, such as in <c>Email2</c> or <c>PhoneNumber10</c>.
+    /// </summary>
+    private static readonly char[] Digits = [.. "0123456789"];
+
     private static readonly FrozenDictionary<string, DataClassification> KnownNames = CreateKnownNames();
 
     /// <summary>
     /// Finds the category for a name, or for the last words of a name. So <c>customer_email</c> and <c>CustomerEmail</c>
-    /// are recognized, but <c>EmailCount</c> is not.
+    /// are recognized, but <c>EmailCount</c> is not. A number at the end, such as in <c>Email2</c>, is ignored.
     /// </summary>
     public DataClassification? Classify(string name)
     {
-        IReadOnlyList<string> words = SplitWords(name);
+        // The number in "Email1" and "Email2" only keeps the names apart. Without it, both are the known name "Email".
+        string nameWithoutNumber = name.TrimEnd(Digits);
+
+        IReadOnlyList<string> words = SplitWords(nameWithoutNumber);
         if (words.Count > 1 && QuestionWords.Contains(words[0], StringComparer.OrdinalIgnoreCase))
         {
             return null;

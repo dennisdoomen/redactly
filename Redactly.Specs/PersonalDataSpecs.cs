@@ -49,6 +49,8 @@ public class PersonalDataSpecs
         [InlineData("customerEmail")]
         [InlineData("Customer.E-mail")]
         [InlineData("Emails")]
+        [InlineData("Email1")]
+        [InlineData("phone_2")]
         [InlineData("@Email")]
         [InlineData("IBAN")]
         [InlineData("DebtorIBAN")]
