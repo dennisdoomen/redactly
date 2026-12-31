@@ -27,9 +27,9 @@ public sealed class LogRedactionOptions
     internal HashSet<DataClassification> ExcludedCategories { get; } = [];
 
     /// <summary>
-    /// Gets or sets a value indicating whether the built-in names for personal data are used.
+    /// Gets a value indicating whether the built-in names for personal data are used.
     /// </summary>
-    internal bool UsePersonalDataNames { get; set; }
+    internal bool UsePersonalDataNames { get; private set; }
 
     /// <summary>
     /// Gets a value indicating whether sensitive values are only reported.
@@ -40,6 +40,20 @@ public sealed class LogRedactionOptions
     /// Gets or sets the registration that wraps the logger factory, to prevent that it is wrapped twice.
     /// </summary>
     internal ServiceDescriptor? FactoryRegistration { get; set; }
+
+    /// <summary>
+    /// Redacts values with a name that usually contains personal data, such as <c>Email</c>, <c>CustomerIban</c> or
+    /// <c>geboortedatum</c>.
+    /// </summary>
+    /// <remarks>
+    /// The value is removed completely, unless you register a redactor for its category with <c>AddRedaction</c>. See
+    /// <see cref="PersonalData"/> and <see cref="SpecialPersonalData"/> for the categories.
+    /// </remarks>
+    public LogRedactionOptions RedactPersonalData()
+    {
+        UsePersonalDataNames = true;
+        return this;
+    }
 
     /// <summary>
     /// Redacts every value that is logged under the given name.
@@ -108,8 +122,8 @@ public sealed class LogRedactionOptions
     /// Turns off the built-in names for a category, such as <see cref="PersonalData.IpAddress"/>.
     /// </summary>
     /// <remarks>
-    /// This only has an effect together with <see cref="LoggingBuilderExtensions.RedactPersonalData"/>. It does not affect
-    /// attributes, rules or names that you registered yourself.
+    /// This only has an effect together with <see cref="RedactPersonalData"/>. It does not affect attributes,
+    /// rules or names that you registered yourself.
     /// </remarks>
     public LogRedactionOptions ExceptBuiltInNames(DataClassification category)
     {

@@ -43,8 +43,7 @@ Microsoft's packages define **what** is sensitive and **how** it is hidden. Reda
 | `DataClassificationAttribute` | Microsoft | The base class for attributes that mark a property |
 | `Redactor` | Microsoft | The base class for code that hides a value |
 | `AddRedaction()` | Microsoft | Chooses a redactor for each type of data |
-| `RedactPersonalData()` | **Redactly** | Hides common personal data in all log statements, without attributes |
-| `RedactLogStatements()` | **Redactly** | Hides the data that you marked yourself in all log statements |
+| `RedactLogStatements()` | **Redactly** | Hides sensitive data in all log statements. This is the only setup method |
 | `PersonalData`, `SpecialPersonalData` | **Redactly** | Ready-made types of sensitive data |
 | `[EmailData]`, `[HealthData]`, ... | **Redactly** | Ready-made attributes for these types |
 | `AsSensitive()` | **Redactly** | Marks a single value in a log statement |
@@ -57,10 +56,10 @@ Add one line. You don't need attributes, and you don't have to change your log s
 
 ```csharp
 // Redactly. Keep this after all other logging registrations.
-builder.Logging.RedactPersonalData();
+builder.Logging.RedactLogStatements(x => x.RedactPersonalData());
 ```
 
-Values with a name that usually contains personal data are now removed:
+`RedactPersonalData` is an option. It removes values with a name that usually contains personal data:
 
 ```csharp
 logger.LogInformation("Sent to [{CustomerEmail}]", email);   // Sent to []
@@ -125,14 +124,15 @@ Redactly looks at the last words of a name, and ignores casing and separators. S
 ### Change or extend it
 
 ```csharp
-builder.Logging.RedactPersonalData(x => x
+builder.Logging.RedactLogStatements(x => x
+    .RedactPersonalData()                                         // use the built-in names
     .ExceptBuiltInNames(PersonalData.IpAddress)                   // turn off the built-in names of a category
     .RedactName("Debtor", PersonalData.Name)                      // add a name
     .RedactProperty<Customer>(c => c.Remark, PersonalData.Name)   // mark a property without an attribute
     .MapAttribute<MyPrivateAttribute>(PersonalData.Name));        // use an attribute that you already have
 ```
 
-These options also work with `RedactLogStatements`, and you can call both methods. If more than one applies to a property, Redactly uses the first match in this order: `RedactProperty`, an attribute, a name you registered, a built-in name.
+You can use each option on its own, except `ExceptBuiltInNames`, which needs `RedactPersonalData`. If more than one applies to a property, Redactly uses the first match in this order: `RedactProperty`, an attribute, a name you registered, a built-in name.
 
 > [!IMPORTANT]
 > The GDPR has no fixed list of personal data. Any information about an identifiable person counts. These names are a good start, but they don't make your application compliant.
@@ -142,7 +142,7 @@ These options also work with `RedactLogStatements`, and you can call both method
 Add `ReportOnly()` to see what Redactly would redact in an existing application:
 
 ```csharp
-builder.Logging.RedactPersonalData(x => x.ReportOnly());
+builder.Logging.RedactLogStatements(x => x.RedactPersonalData().ReportOnly());
 ```
 
 Your logs stay the same. For each value that would be redacted, Redactly adds one warning in the log category `Redactly`:
@@ -176,7 +176,7 @@ builder.Logging.RedactLogStatements();
 logger.LogInformation("Received {Patient}", patient);   // Received Patient { Account = , Remark = , Number = 12 }
 ```
 
-`RedactLogStatements` does not use the built-in names. Call `RedactPersonalData` as well if you want both.
+Without options, `RedactLogStatements` only redacts what you marked yourself. Add the option `RedactPersonalData` if you also want the built-in names.
 
 ### Define your own attribute
 

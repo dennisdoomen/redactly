@@ -14,8 +14,14 @@ public static class LoggingBuilderExtensions
     /// Redacts sensitive data in ordinary log statements and scopes.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Call this after all other logging registrations, because it wraps the <see cref="ILoggerFactory"/> that is
-    /// registered at that moment.
+    /// registered at that moment. You can call it more than once. All calls share the same options.
+    /// </para>
+    /// <para>
+    /// By default, it redacts what you marked with an attribute or with <see cref="ClassifiedValueExtensions.AsSensitive"/>.
+    /// Use <see cref="LogRedactionOptions.RedactPersonalData"/> to also redact common personal data by name.
+    /// </para>
     /// </remarks>
     public static ILoggingBuilder RedactLogStatements(this ILoggingBuilder builder,
         Action<LogRedactionOptions>? configure = null)
@@ -28,29 +34,6 @@ public static class LoggingBuilderExtensions
         WrapLoggerFactory(builder, options);
 
         return builder;
-    }
-
-    /// <summary>
-    /// Redacts values with a name that usually contains personal data, such as <c>Email</c>, <c>CustomerIban</c> or
-    /// <c>geboortedatum</c>, in ordinary log statements and scopes.
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// You can combine this with <see cref="RedactLogStatements"/>. Call it after all other logging registrations.
-    /// </para>
-    /// <para>
-    /// The value is removed completely, unless you register a redactor for its category with <c>AddRedaction</c>. See
-    /// <see cref="PersonalData"/> and <see cref="SpecialPersonalData"/> for the categories.
-    /// </para>
-    /// </remarks>
-    public static ILoggingBuilder RedactPersonalData(this ILoggingBuilder builder,
-        Action<LogRedactionOptions>? configure = null)
-    {
-        return builder.RedactLogStatements(options =>
-        {
-            options.UsePersonalDataNames = true;
-            configure?.Invoke(options);
-        });
     }
 
     private static LogRedactionOptions GetOrAddOptions(IServiceCollection services)

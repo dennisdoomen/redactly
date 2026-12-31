@@ -50,13 +50,13 @@ logger.LogInformation("Invalid value {Value}", value.AsSensitive(Sensitive.Iban)
 Redact common personal data by name, without attributes:
 
 ```csharp
-builder.Logging.RedactPersonalData(x => x.ExceptBuiltInNames(PersonalData.IpAddress));
+builder.Logging.RedactLogStatements(x => x.RedactPersonalData().ExceptBuiltInNames(PersonalData.IpAddress));
 ```
 
 See what would be redacted in an existing application, without changing its logs:
 
 ```csharp
-builder.Logging.RedactPersonalData(x => x.ReportOnly());
+builder.Logging.RedactLogStatements(x => x.RedactPersonalData().ReportOnly());
 ```
 
 Mark a property of a type that you can't change, or use an attribute that already exists:
@@ -69,6 +69,7 @@ builder.Logging.RedactLogStatements(x => x
 
 ## Pitfalls
 
+* Without the option `RedactPersonalData`, the built-in names are not used.
 * `RedactPersonalData` does not redact generic names such as `Name`, `Address` and `UserId`. Register them if needed.
 * `ReportOnly` does not redact anything. Remove it after you have checked the warnings in the log category `Redactly`.
 * Call `RedactLogStatements` last. Methods such as `EnableRedaction()` replace the logger factory.

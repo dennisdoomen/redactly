@@ -15,7 +15,11 @@ public class PersonalDataSpecs
     private const string Secret = "secret-value";
 
     private static LogCapture CapturePersonalData(Action<LogRedactionOptions>? configure = null) => new(
-        builder => builder.RedactPersonalData(configure),
+        builder => builder.RedactLogStatements(x =>
+        {
+            x.RedactPersonalData();
+            configure?.Invoke(x);
+        }),
         redaction => redaction.SetFallbackRedactor<MarkingRedactor>());
 
     public class BuiltInNames
@@ -25,7 +29,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             var services = new ServiceCollection();
-            services.AddLogging(builder => builder.RedactPersonalData());
+            services.AddLogging(builder => builder.RedactLogStatements(x => x.RedactPersonalData()));
             using ServiceProvider provider = services.BuildServiceProvider();
             using var output = new StringWriter();
             using var loggerProvider = new WriterProvider(output);
@@ -146,7 +150,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             using var log = new LogCapture(
-                builder => builder.RedactPersonalData(),
+                builder => builder.RedactLogStatements(x => x.RedactPersonalData()),
                 redaction => redaction.SetRedactor<IbanRedactor>(PersonalData.BankAccount));
 
             // Act
@@ -404,7 +408,7 @@ public class PersonalDataSpecs
         {
             // Arrange
             using var log = new LogCapture(
-                builder => builder.RedactPersonalData(x => x.RedactName("AccountIban", Sensitive.Iban)));
+                builder => builder.RedactLogStatements(x => x.RedactPersonalData().RedactName("AccountIban", Sensitive.Iban)));
 
             // Act
             log.Logger.LogInformation("{AccountIban} [{Iban}]", "NL99IBAN1234567890", "NL99IBAN1234567890");
@@ -416,21 +420,21 @@ public class PersonalDataSpecs
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void Both_registrations_can_be_combined_in_any_order(bool personalDataFirst)
+        public void The_options_of_two_calls_are_combined(bool personalDataFirst)
         {
             // Arrange
             using var log = new LogCapture(builder =>
             {
                 if (personalDataFirst)
                 {
-                    builder.RedactPersonalData();
+                    builder.RedactLogStatements(x => x.RedactPersonalData());
                 }
 
                 builder.RedactLogStatements(x => x.RedactName("Code", Sensitive.Iban));
 
                 if (!personalDataFirst)
                 {
-                    builder.RedactPersonalData();
+                    builder.RedactLogStatements(x => x.RedactPersonalData());
                 }
             });
 
@@ -446,9 +450,9 @@ public class PersonalDataSpecs
         {
             // Arrange
             using var log = new LogCapture(builder => builder
-                .RedactPersonalData()
+                .RedactLogStatements(x => x.RedactPersonalData())
                 .EnableRedaction()
-                .RedactPersonalData());
+                .RedactLogStatements(x => x.RedactPersonalData()));
 
             // Act
             log.Logger.LogInformation("[{Email}]", Secret);
