@@ -39,6 +39,22 @@ public class LoggerFactorySpecs
         factory.Values.Should().Contain("Number=NL99***").And.Contain("Iban=NL99***").And.NotContain(Iban);
     }
 
+    [Fact]
+    public void A_failing_redactor_for_a_marked_parameter_does_not_break_the_application()
+    {
+        // Arrange
+        using var factory = new CustomFactory();
+        using ServiceProvider services = CreateServices(x => x
+            .AddSingleton<ILoggerFactory>(factory)
+            .AddRedaction(redaction => redaction.SetRedactor<ValueRedactionSpecs.FailingRedactor>(Sensitive.Iban)));
+
+        // Act
+        GeneratedLogMethods.MarkedParameter(services.GetRequiredService<ILogger<LoggerFactorySpecs>>(), Iban);
+
+        // Assert
+        factory.Messages.Should().Equal("Marked [error]");
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

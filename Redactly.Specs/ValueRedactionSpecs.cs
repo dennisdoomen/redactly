@@ -88,6 +88,29 @@ public class ValueRedactionSpecs
         }
     }
 
+    public class Queries
+    {
+        [Fact]
+        public void A_query_that_is_logged_directly_is_read_once_and_redacted()
+        {
+            // Arrange
+            using var log = new LogCapture();
+            int reads = 0;
+            IEnumerable<Payment> query = Enumerable.Range(0, 1).Select(_ =>
+            {
+                reads++;
+                return new Payment(Iban);
+            });
+
+            // Act
+            log.Logger.LogInformation("{Payments}", query);
+
+            // Assert
+            reads.Should().Be(1);
+            log.Message.Should().Be("Payment { Account = NL99*** }");
+        }
+    }
+
     public class DataWithoutSensitiveValues
     {
         [Fact]
@@ -145,6 +168,45 @@ public class ValueRedactionSpecs
 
             // Assert
             log.ScopeStates.Should().ContainSingle().Which.Should().BeSameAs(state);
+        }
+
+        [Fact]
+        public void A_text_or_object_as_the_state_is_passed_on_unchanged()
+        {
+            // Arrange
+            using var log = new LogCapture();
+            var holder = new Holder("abc");
+
+            // Act
+            using (log.Logger.BeginScope<object>("text"))
+            using (log.Logger.BeginScope(holder))
+            {
+                log.Logger.Log(LogLevel.Information, new EventId(1), "text", null, (state, _) => $"{state}!");
+            }
+
+            // Assert
+            log.ScopeStates.Should().Equal("text", holder);
+            log.Message.Should().Be("text!");
+        }
+
+        [Fact]
+        public void A_changeable_scope_keeps_its_own_text_and_size()
+        {
+            // Arrange
+            using var log = new LogCapture();
+            var state = new Dictionary<string, object?> { ["Name"] = "orders", ["Number"] = 12 };
+
+            // Act
+            using (log.Logger.BeginScope(state))
+            {
+                log.Logger.LogInformation("Done");
+            }
+
+            // Assert
+            log.ScopeStates.Should().ContainSingle().Which.Should()
+                .BeAssignableTo<IReadOnlyCollection<KeyValuePair<string, object?>>>().Which.Count.Should().Be(2);
+
+            log.Scopes.Should().Equal($"{state} <Name=orders; Number=12>");
         }
     }
 
@@ -337,6 +399,33 @@ public class ValueRedactionSpecs
         }
 
         [Fact]
+        public void An_assembly_with_a_type_that_cannot_be_loaded_does_not_break_the_application()
+        {
+            // Arrange
+            using var log = new LogCapture(builder => builder
+                .RedactLogStatements(x => x.RedactNamesOfMarkedProperties(new IncompleteAssembly())));
+
+            // Act
+            log.Logger.LogInformation("{Account}", Iban);
+
+            // Assert
+            log.Message.Should().Be("NL99***");
+        }
+
+        [Fact]
+        public void A_failing_property_without_a_mark_is_shown_as_an_error()
+        {
+            // Arrange
+            using var log = new LogCapture();
+
+            // Act
+            log.Logger.LogInformation("{@Value}", new PartlyFailing { Iban = Iban });
+
+            // Assert
+            log.Message.Should().Be("PartlyFailing { Iban = NL99***, Other = [error] }");
+        }
+
+        [Fact]
         public void A_failing_redactor_does_not_break_the_application()
         {
             // Arrange
@@ -525,6 +614,22 @@ public class ValueRedactionSpecs
         public ReadOnlySpan<char> Number => Iban;
     }
 
+    private sealed class PartlyFailing
+    {
+        public string? Iban { get; set; }
+
+        public string Other => throw new InvalidOperationException();
+    }
+
+    /// <summary>
+    /// Behaves like an assembly that depends on another assembly that is not available.
+    /// </summary>
+    private sealed class IncompleteAssembly : Assembly
+    {
+        public override Type[] GetTypes() =>
+            throw new ReflectionTypeLoadException([typeof(Payment), null], [new FileNotFoundException()]);
+    }
+
     private sealed class GraphNode
     {
         public string? Iban { get; set; }
@@ -555,7 +660,7 @@ public class ValueRedactionSpecs
 
     private sealed record Child(string Code) : Parent(Code);
 
-    private sealed class FailingRedactor : Microsoft.Extensions.Compliance.Redaction.Redactor
+    internal sealed class FailingRedactor : Microsoft.Extensions.Compliance.Redaction.Redactor
     {
         public override int GetRedactedLength(ReadOnlySpan<char> input) => throw new InvalidOperationException();
 
