@@ -5,9 +5,18 @@ namespace Redactly;
 /// <summary>
 /// Replaces the original state of a log entry or scope that contains sensitive data.
 /// </summary>
-internal sealed class RedactedState(KeyValuePair<string, object?>[] items) : IReadOnlyList<KeyValuePair<string, object?>>
+internal sealed class RedactedState(KeyValuePair<string, object?>[] items)
+    : IReadOnlyList<KeyValuePair<string, object?>>
 {
     private string? text;
+
+    /// <summary>
+    /// Sets a message that is already formatted. By default, the message is based on the message template.
+    /// </summary>
+    public string Message
+    {
+        init => text = value;
+    }
 
     public int Count => items.Length;
 
