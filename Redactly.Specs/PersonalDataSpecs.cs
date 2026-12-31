@@ -319,6 +319,21 @@ public class PersonalDataSpecs
         }
 
         [Fact]
+        public void The_last_mapping_of_an_attribute_wins()
+        {
+            // Arrange
+            using var log = new LogCapture(builder => builder
+                .RedactLogStatements(x => x.MapAttribute<PrivateAttribute>(PersonalData.Name))
+                .RedactLogStatements(x => x.MapAttribute<PrivateAttribute>(Sensitive.Iban)));
+
+            // Act
+            log.Logger.LogInformation("{Parameter}", new PrivateParameter("NL99IBAN1234567890"));
+
+            // Assert
+            log.Message.Should().Be("PrivateParameter { Value = NL99*** }");
+        }
+
+        [Fact]
         public void An_attribute_of_Microsoft_wins_from_a_mapped_attribute()
         {
             // Arrange

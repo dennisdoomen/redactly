@@ -95,7 +95,8 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             return attribute.Classification;
         }
 
-        foreach ((Type attributeType, DataClassification classification) in options.MappedAttributes)
+        // The last mapping wins, so that a mapping can be replaced
+        foreach ((Type attributeType, DataClassification classification) in Enumerable.Reverse(options.MappedAttributes))
         {
             if (candidates.Any(attributeType.IsInstanceOfType))
             {

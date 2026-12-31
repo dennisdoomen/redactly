@@ -110,6 +110,10 @@ public sealed class LogRedactionOptions
     /// <summary>
     /// Treats an attribute that you already use as a mark for sensitive data.
     /// </summary>
+    /// <remarks>
+    /// This also applies to attributes that derive from <typeparamref name="TAttribute"/>. If more than one mapping applies, the
+    /// last one wins.
+    /// </remarks>
     /// <param name="classification">The type of sensitive data, which determines the redactor.</param>
     public LogRedactionOptions MapAttribute<TAttribute>(DataClassification classification)
         where TAttribute : Attribute

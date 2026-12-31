@@ -116,7 +116,7 @@ builder.Logging.RedactLogStatements(x => x.RedactName("ContractCode", PersonalDa
 The result is the same as one call with both options. Each value is redacted only once.
 
 - **An option stays on.** A later call without options does not turn anything off.
-- **The last call wins** if two calls use `RedactName` for the same name, or `RedactProperty` for the same property.
+- **The last call wins** if two calls use `RedactName` for the same name, `RedactProperty` for the same property, or `MapAttribute` for the same attribute.
 - **`ReportOnly` applies to everything.** If one call uses it, nothing is redacted, also not for the other calls.
 - **The last call must come after all other logging registrations.** If something like `EnableRedaction()` comes after your first call, call `RedactLogStatements()` again at the end.
 
