@@ -9,7 +9,7 @@ body:
         
         **Before continuing, have you:**
 
-          * Tried upgrading to newest version of Fluent Assertions, to see if your issue has already been resolved and released?
+          * Tried upgrading to newest version of Redactly, to see if your issue has already been resolved and released?
           * Checked existing open *and* closed issues, to see if the issue has already been reported?
           * Tried reproducing your problem in a new isolated project?
           * Read the documentation

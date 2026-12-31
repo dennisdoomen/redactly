@@ -175,7 +175,7 @@ These sections are about the option `RedactPersonalData`.
 
 ### Which names are recognized
 
-Redactly looks at the last words of a name, and ignores casing and separators. So `Email`, `customer_email` and `CustomerEmail` are redacted, but `EmailCount` and `HasEmail` are not. This applies to placeholders, properties and dictionary keys. The built-in names are in English, Dutch, German and French.
+Redactly looks at the last words of a name, and ignores casing and separators. So `Email`, `customer_email` and `CustomerEmail` are redacted, but `EmailCount` and `HasEmail` are not. A number at the end, such as in `Email2`, is ignored. This applies to placeholders, properties and dictionary keys. The built-in names are in English, Dutch, German and French.
 
 | Category | Examples of names |
 |---|---|
@@ -290,7 +290,26 @@ logger.LogInformation("Received {Order}", order);   // Received Order { Code = ,
 
 ### By attribute
 
-When you log an object, Redactly looks for marked properties. It also looks inside nested objects, lists, dictionaries and tuples. An object that cannot contain sensitive data is logged unchanged.
+When you log an object, Redactly looks for marked properties. It also looks inside nested objects, lists, dictionaries and tuples. An object without sensitive data is logged unchanged.
+
+You can put the attribute on a property, a public field, a constructor parameter with the same name, or the property of an interface.
+
+Redactly doesn't show properties that you would not see without it. A record already shows all its properties, but a class only shows its name. If you want to see the properties of a class, use the `@` operator:
+
+```csharp
+public class Payment
+{
+    [BankAccountData]
+    public string Account { get; init; }
+
+    public decimal Amount { get; init; }
+}
+
+logger.LogInformation("Received {Payment}", payment);    // Received MyApp.Payment
+logger.LogInformation("Received {@Payment}", payment);   // Received Payment { Account = , Amount = 25 }
+```
+
+If a class or record writes its own text in `ToString()`, that text can contain the sensitive value. So when such an object contains sensitive data, only its type name is logged.
 
 ### By name
 
@@ -336,6 +355,9 @@ Redactly reduces the risk of leaking sensitive data, but it doesn't remove that 
 | Interpolated strings | `LogInformation($"IBAN {iban}")` | Use a message template, and set analyzer rule CA2254 to `error` |
 | Exception messages | `throw new Exception($"Invalid {iban}")` | Keep sensitive data out of exception messages |
 | Objects behind a type from another assembly | `record Holder(IDisposable Value)`, where `Value` has a marked property | Declare the property as your own type or as `object` |
+| Generic types behind an interface | `record Holder(IMessage Value)`, where `Value` is a `Message<T>` with a marked property | Mark the property on the interface, or declare the property as `object` |
+| Types from .NET itself | `LogInformation("{To}", new MailAddress(email))` | Log it under a known name, use `RedactProperty`, or use `AsSensitive` |
+| Lists in a `[LoggerMessage]` method | `Received(ILogger logger, List<Customer> customers)` | Use `LogInformation`, or mark the parameter |
 | Text that contains sensitive data | `LogInformation("{Body}", json)` | Don't log it, or use `AsSensitive` |
 
 Redactly only handles what goes through `ILogger`. Traces, metrics and tools that collect data in other ways are not covered.
@@ -356,8 +378,11 @@ Redaction happens before the log entry reaches a provider, so it applies to ever
 
 - **The order of registration matters.** Methods such as `EnableRedaction()` replace the logger factory. If you call one after `RedactLogStatements()`, you get an exception when an `ILogger<T>` is created. Code that only uses `ILoggerFactory` does not have this check yet.
 - **A redacted object is logged as text**, not as separate structured fields.
-- **Large objects are cut off.** Redactly stops after 8 levels, and after 100 items in a list. Circular references are shown as `[circular]`.
-- **Properties are read while logging.** This only happens for objects that can contain sensitive data. If a property throws an exception, it is shown as `[error]`.
+- **Large objects are cut off.** Redactly stops after 8 levels, after 100 items in a list, and after 5,000 values in total. Circular references are shown as `[circular]`.
+- **Properties are read while logging.** This only happens for objects that can contain sensitive data. A LINQ query inside an object is not executed, unless you use the `@` operator.
+- **Redactly doesn't break your application.** If a property, a list or a redactor throws an exception, it is shown as `[error]`.
+- **Other logging libraries keep working.** If a library such as Serilog replaces the logger factory, Redactly wraps that factory. Register it before you call `RedactLogStatements()`.
+- **The package adds a skill for AI coding agents to your repository.** During the build, it copies `SKILL.md` and a `.gitignore` to `.agents/skills/Redactly`. Set `<RedactlySkill>false</RedactlySkill>` in your project or `Directory.Build.props` to turn this off.
 - **It uses reflection**, so trimming and Native AOT are not supported. In that case, use `[LoggerMessage]` with Microsoft's redaction.
 
 ## Performance
@@ -377,7 +402,7 @@ Measured with BenchmarkDotNet on .NET 10, using a short run and a log provider t
 ## When to use something else
 
 - **You use `[LoggerMessage]` everywhere:** Microsoft's redaction is enough.
-- **You use Serilog directly:** see [Destructurama.Attributed](https://www.nuget.org/packages/Destructurama.Attributed) and [Serilog.Enrichers.Sensitive](https://github.com/serilog-contrib/Serilog.Enrichers.Sensitive).
+- **You use Serilog directly, without `ILogger<T>`:** see [Destructurama.Attributed](https://www.nuget.org/packages/Destructurama.Attributed) and [Serilog.Enrichers.Sensitive](https://github.com/serilog-contrib/Serilog.Enrichers.Sensitive).
 
 ## Planned
 
@@ -422,7 +447,7 @@ Previous contributors include:
 (Made with [contrib.rocks](https://contrib.rocks))
 
 ## Versioning
-This library uses [Semantic Versioning](https://semver.org/) to give meaning to the version numbers. For the versions available, see the [tags](/releases) on this repository.
+This library uses [Semantic Versioning](https://semver.org/) to give meaning to the version numbers. For the versions available, see the [releases](https://github.com/dennisdoomen/redactly/releases) on this repository.
 
 ## Credits
 This library wouldn't have been possible without the following tools, packages and companies:
