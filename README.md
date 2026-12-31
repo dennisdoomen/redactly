@@ -101,6 +101,25 @@ logger.LogInformation("Sent to [{Email}]", patient.Email);
 
 There are more options, for example to [add your own names](#change-or-extend-it) or to [try Redactly without changing your logs](#try-it-without-changing-your-logs).
 
+### Calling `RedactLogStatements` more than once
+
+This is allowed. All calls share the same options, so each call adds to the earlier ones. That is useful when each part of your application registers its own rules:
+
+```csharp
+// In the shared setup
+builder.Logging.RedactLogStatements(x => x.RedactPersonalData());
+
+// In the module for orders
+builder.Logging.RedactLogStatements(x => x.RedactName("ContractCode", PersonalData.Name));
+```
+
+The result is the same as one call with both options. Each value is redacted only once.
+
+- **An option stays on.** A later call without options does not turn anything off.
+- **The last call wins** if two calls use `RedactName` for the same name, or `RedactProperty` for the same property.
+- **`ReportOnly` applies to everything.** If one call uses it, nothing is redacted, also not for the other calls.
+- **The last call must come after all other logging registrations.** If something like `EnableRedaction()` comes after your first call, call `RedactLogStatements()` again at the end.
+
 ## Choose how a value is hidden
 
 In the examples above, the hidden values are empty. That is the default. If you want to see something else, such as the first characters of an IBAN, you need a *redactor*. This is a small class that receives the original value and writes the text for the log.
