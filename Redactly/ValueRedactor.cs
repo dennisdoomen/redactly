@@ -51,6 +51,23 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         return !ReferenceEquals(redacted, value);
     }
 
+    /// <summary>
+    /// Redacts a value that was marked with one or more classifications in a <c>[LoggerMessage]</c> method.
+    /// </summary>
+    public string? RedactMarked(object? value, DataClassificationSet classifications)
+    {
+#pragma warning disable CA1031 // Redacting must never break the application
+        try
+        {
+            return value is null ? null : redactors.GetRedactor(classifications).Redact(ToSingleText(value));
+        }
+        catch (Exception)
+        {
+            return Error;
+        }
+#pragma warning restore CA1031
+    }
+
     private object? Redact(string name, object value)
     {
 #pragma warning disable CA1031 // Redacting must never break the application, for example when a type can't be loaded
