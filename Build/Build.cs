@@ -91,10 +91,7 @@ class Build : FalloutBuild
                     "Branch spec {branchspec} is a pull request. Adding build number {buildnumber}",
                     BranchSpec, BuildNumber);
 
-                SemVer = string.Join('.', GitVersion.SemVer.Split('.').Take(3).Union(new[]
-                {
-                    BuildNumber
-                }));
+                SemVer = string.Join('.', GitVersion.SemVer.Split('.').Take(3).Append(BuildNumber));
             }
 
             Information("SemVer = {semver}", SemVer);
@@ -199,7 +196,6 @@ class Build : FalloutBuild
                 .AddLoggers($"trx;LogFileName={project!.Name}.trx"));
         });
 
-//#if (benchmarks)
     [Parameter("The filter that selects the benchmarks to run - Default is '*' (all benchmarks)")]
     readonly string BenchmarkFilter = "*";
 
@@ -218,7 +214,6 @@ class Build : FalloutBuild
             Information("Benchmark results: {directory}", BenchmarkResultsDirectory / "results");
         });
 
-//#endif
     AbsolutePath MutationResultsDirectory => ArtifactsDirectory / "Mutation";
 
     // Not part of the Default target on purpose. Mutation testing takes many times longer than running the tests.
@@ -304,13 +299,6 @@ class Build : FalloutBuild
             ReportSummary(s => s
                 .WhenNotNull(SemVer, (c, semVer) => c
                     .AddPair("Packed version", semVer)));
-
-            // Because of limitations in the template package that was used to create this build script,
-            // we need to rename the nuspec files back to .nuspec files.
-            RootDirectory.GlobFiles("**/nuspec").ForEach(p =>
-            {
-                p.Rename(".nuspec", ExistsPolicy.FileOverwrite);
-            });
 
             DotNetPack(s => s
                 .SetProject(Solution.GetProject("Redactly"))
