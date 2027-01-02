@@ -223,13 +223,17 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     {
         Type[] sequences = GetSequences(type).ToArray();
         bool isSequence = type.IsEnumerable();
+        SensitiveMember[] members = GetMembers(type);
 
         return new SensitiveType
         {
             Classification = ClassifyType(type),
-            Members = GetMembers(type),
+            Members = members,
+            PrintOrder = PrintsMembers(type) ? FindPrintOrder(type, members) : null,
             MayContainSensitiveData = MayContainSensitiveData(type),
             PrintsMembers = PrintsMembers(type),
+            ShowsOnlyTypeName = ShowsOnlyTypeName(type),
+            IsPair = type.IsKeyValuePair(),
             HasItems = isSequence && !IsSingleValue(type, sequences),
             IsLazy = isSequence && !HasFixedSize(type) && !ContainsItself(type, sequences),
             PairSequence = sequences.Length > 1 ? Array.Find(sequences, x => x.GetGenericArguments()[0].IsKeyValuePair()) : null
@@ -283,6 +287,54 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// Ignores the attribute of an overridden method, because a hand-written method can override a generated one.
     /// </summary>
     private static bool IsGenerated(MethodInfo? method) => method?.HasAttribute<CompilerGeneratedAttribute>() == true;
+
+    /// <summary>
+    /// Returns the positions of the members in the order in which a record or anonymous type shows them. The members of a base
+    /// type come first.
+    /// </summary>
+    /// <returns>
+    /// <c>null</c> if the order is not known. Reflection doesn't tell the order of a mix of fields and properties. A record can
+    /// also show a property that is hidden by another one with the same name.
+    /// </returns>
+    private static int[]? FindPrintOrder(Type type, SensitiveMember[] members)
+    {
+        var order = new List<int>();
+        for (Type? current = type; current is not null; current = current.BaseType)
+        {
+            MemberInfo[] shown = GetShownMembers(current);
+            if (shown.Any(member => member.MemberType != shown[0].MemberType))
+            {
+                return null;
+            }
+
+            order.InsertRange(0, shown.Select(member => Array.FindIndex(members, x => x.Name == member.Name)));
+        }
+
+        return order.Order().SequenceEqual(Enumerable.Range(0, members.Length)) ? [.. order] : null;
+    }
+
+    /// <summary>
+    /// Returns the members that the text of a record adds to those of its base type.
+    /// </summary>
+    private static MemberInfo[] GetShownMembers(Type type)
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+        IEnumerable<MemberInfo> properties = type.GetProperties(flags)
+            .Where(property => property.GetIndexParameters().Length == 0)
+            .Where(property => property.GetMethod is { } getter && getter.GetBaseDefinition() == getter);
+
+        return properties.Concat(type.GetFields(flags)).ToArray();
+    }
+
+    /// <summary>
+    /// Finds out whether the type still uses the default text of .NET.
+    /// </summary>
+    private static bool ShowsOnlyTypeName(Type type)
+    {
+        Type? owner = type.GetMethod(nameof(ToString), Type.EmptyTypes)?.DeclaringType;
+        return owner == typeof(object) || owner == typeof(ValueType);
+    }
 
     /// <summary>
     /// Returns every <see cref="IEnumerable{T}"/> that the type implements. Some types implement more than one.

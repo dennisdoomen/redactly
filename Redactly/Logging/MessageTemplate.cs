@@ -36,6 +36,11 @@ internal sealed class MessageTemplate
     private readonly string[] names;
 
     /// <summary>
+    /// The format of each placeholder, such as <c>N2</c>, or <c>null</c> if it has none.
+    /// </summary>
+    private readonly string?[] formats;
+
+    /// <summary>
     /// Parses a template by replacing the name of each placeholder with its position.
     /// </summary>
     private MessageTemplate(string template)
@@ -65,7 +70,8 @@ internal sealed class MessageTemplate
         }
 
         compositeFormat = CompositeFormat.Parse(format.ToString());
-        names = [.. placeholders];
+        names = Array.ConvertAll([.. placeholders], GetName);
+        formats = Array.ConvertAll([.. placeholders], FindFormat);
     }
 
     /// <summary>
@@ -81,16 +87,52 @@ internal sealed class MessageTemplate
     }
 
     /// <summary>
+    /// Returns the format that the message template uses for one of its values, or <c>null</c> if it has none.
+    /// </summary>
+    public static string? FindFormat(IReadOnlyList<KeyValuePair<string, object?>> items, int index)
+    {
+        if (items.LastOrDefault(item => item.Key == OriginalFormatKey).Value is not string text)
+        {
+            return null;
+        }
+
+        MessageTemplate template = GetOrParse(text);
+        string name = items[index].Key;
+
+        int position = index < template.names.Length && template.names[index] == name
+            ? index
+            : Array.FindIndex(template.names, x => WithoutOperator(x).SequenceEqual(WithoutOperator(name)));
+
+        return position < 0 ? null : template.formats[position];
+    }
+
+    /// <summary>
     /// Adds a placeholder, and keeps its alignment and format, such as <c>,10:N2</c>.
     /// </summary>
     private static void AppendPlaceholder(string placeholder, StringBuilder format, List<string> placeholders)
     {
-        int alignmentOrFormat = placeholder.AsSpan().IndexOfAny(',', ':');
-        string name = alignmentOrFormat < 0 ? placeholder : placeholder[..alignmentOrFormat];
-        string suffix = alignmentOrFormat < 0 ? "" : placeholder[alignmentOrFormat..];
+        string suffix = placeholder[GetName(placeholder).Length..];
 
         format.Append('{').Append(placeholders.Count).Append(suffix).Append('}');
-        placeholders.Add(name);
+        placeholders.Add(placeholder);
+    }
+
+    /// <summary>
+    /// Returns the part of a placeholder before the alignment and format.
+    /// </summary>
+    private static string GetName(string placeholder)
+    {
+        int alignmentOrFormat = placeholder.AsSpan().IndexOfAny(',', ':');
+        return alignmentOrFormat < 0 ? placeholder : placeholder[..alignmentOrFormat];
+    }
+
+    /// <summary>
+    /// Returns the part of a placeholder after the colon, or <c>null</c> if it has no format.
+    /// </summary>
+    private static string? FindFormat(string placeholder)
+    {
+        int colon = placeholder.IndexOf(':', StringComparison.Ordinal);
+        return colon < 0 ? null : placeholder[(colon + 1)..];
     }
 
     /// <summary>
@@ -151,7 +193,8 @@ internal sealed class MessageTemplate
     {
         null => "(null)",
         string => value,
-        IEnumerable items => string.Join(", ", items.Cast<object?>().Select(item => item ?? "(null)")),
+        IEnumerable items => string.Join(", ", items.Cast<object?>()
+            .Select(item => item is null ? "(null)" : Convert.ToString(item, CultureInfo.InvariantCulture))),
         _ => value
     };
 }

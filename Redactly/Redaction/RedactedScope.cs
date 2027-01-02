@@ -37,7 +37,7 @@ internal sealed class RedactedScope(IEnumerable source, ValueRedactor redactor)
     /// <summary>
     /// Returns the redacted values as text, or the own text of the scope if there is nothing to redact.
     /// </summary>
-    public override string? ToString() => redactor.TryRedact(ReadPairs()) is { } redacted
+    public override string? ToString() => redactor.TryRedact(ReadPairs()) is { IsRedacted: true } redacted
         ? redacted.ToString()
         : source.ToString();
 

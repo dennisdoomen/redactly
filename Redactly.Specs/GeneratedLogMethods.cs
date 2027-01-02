@@ -15,4 +15,12 @@ internal static partial class GeneratedLogMethods
 
     [LoggerMessage(LogLevel.Information, "Mixed {Number} {Iban}")]
     public static partial void MarkedAndByName(ILogger logger, [IbanData] string number, string iban);
+
+#pragma warning disable LOGGEN036 // The specs use this for values of any type
+    [LoggerMessage(LogLevel.Information, "Any {Value}")]
+    public static partial void AnyValue(ILogger logger, object value);
+
+    [LoggerMessage(LogLevel.Information, "Price {Value:short}")]
+    public static partial void ValueWithFormat(ILogger logger, IFormattable value);
+#pragma warning restore LOGGEN036
 }

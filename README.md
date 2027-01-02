@@ -292,7 +292,7 @@ logger.LogInformation("Received {Order}", order);   // Received Order { Code = ,
 
 ### By attribute
 
-When you log an object, Redactly looks for marked properties. It also looks inside nested objects, lists, dictionaries and tuples. An object without sensitive data is logged unchanged.
+When you log an object, Redactly looks for marked properties. It also looks inside nested objects, lists, dictionaries and tuples. An object without sensitive data keeps its own text.
 
 You can put the attribute on a property, a public field, a constructor parameter with the same name, or the property of an interface.
 
@@ -361,6 +361,7 @@ Redactly reduces the risk of leaking sensitive data, but it doesn't remove that 
 | Types from .NET itself | `LogInformation("{To}", new MailAddress(email))` | Log it under a known name, use `RedactProperty`, or use `AsSensitive` |
 | Lists in a `[LoggerMessage]` method | `Received(ILogger logger, List<Customer> customers)` | Use `LogInformation`, or mark the parameter |
 | Text that contains sensitive data | `LogInformation("{Body}", json)` | Don't log it, or use `AsSensitive` |
+| A sensitive value that another thread adds and removes again, in the short time that an object with its own `ToString()` is logged | `LogInformation("{Session}", sharedSession)` | Log a copy, or use `AsSensitive` |
 
 Redactly only handles what goes through `ILogger`. Traces, metrics and tools that collect data in other ways are not covered.
 
@@ -380,8 +381,9 @@ Redaction happens before the log entry reaches a provider, so it applies to ever
 
 - **The order of registration matters.** Methods such as `EnableRedaction()` replace the logger factory. If you call one after `RedactLogStatements()`, you get an exception when an `ILogger<T>` is created. Code that only uses `ILoggerFactory` does not have this check yet.
 - **A redacted object is logged as text**, not as separate structured fields.
+- **An object that can contain sensitive data is also logged as text**, even if there is nothing to redact at that moment. Redactly logs the text that the object has when you log it. So if your application fills in an email address later, for example during a scope, it doesn't reach the log. The log provider doesn't receive the object itself, so it can't read its separate properties.
 - **Large objects are cut off.** Redactly stops after 8 levels, after 100 items in a list, and after 5,000 values in total. Circular references are shown as `[circular]`.
-- **Properties are read while logging.** This only happens for objects that can contain sensitive data. A LINQ query inside an object is not executed, unless you use the `@` operator.
+- **Properties are read while logging.** This only happens for objects that can contain sensitive data. A LINQ query inside an object is not executed, unless you use the `@` operator. If an object writes its own text in `ToString()`, its properties are read twice.
 - **Redactly doesn't break your application.** If a property, a list or a redactor throws an exception, it is shown as `[error]`.
 - **Other logging libraries keep working.** If a library such as Serilog replaces the logger factory, Redactly wraps that factory. Register it before you call `RedactLogStatements()`.
 - **The package adds a skill for AI coding agents to your repository.** During the build, it copies `SKILL.md` and a `.gitignore` to `.agents/skills/Redactly`. Set `<RedactlySkill>false</RedactlySkill>` in your project or `Directory.Build.props` to turn this off.

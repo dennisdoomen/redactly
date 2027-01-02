@@ -180,7 +180,7 @@ public class ValueRedactionSpecs
         }
 
         [Fact]
-        public void A_scope_with_another_type_is_passed_on_unchanged()
+        public void A_scope_with_texts_keeps_its_own_text_values_and_size()
         {
             // Arrange
             using var log = new LogCapture();
@@ -193,11 +193,17 @@ public class ValueRedactionSpecs
             }
 
             // Assert
-            log.ScopeStates.Should().ContainSingle().Which.Should().BeSameAs(state);
+            log.Scopes.Should().Equal($"{state}");
+
+            IReadOnlyCollection<KeyValuePair<string, string>> scope = log.ScopeStates.Should().ContainSingle()
+                .Which.Should().BeAssignableTo<IReadOnlyCollection<KeyValuePair<string, string>>>().Subject;
+
+            scope.Count.Should().Be(1);
+            scope.Should().Equal(state);
         }
 
         [Fact]
-        public void A_text_or_object_as_the_state_is_passed_on_unchanged()
+        public void A_text_or_object_as_the_state_keeps_its_own_text()
         {
             // Arrange
             using var log = new LogCapture();
@@ -211,7 +217,7 @@ public class ValueRedactionSpecs
             }
 
             // Assert
-            log.ScopeStates.Should().Equal("text", holder);
+            log.ScopeStates.Should().Equal("text", "Holder { Value = abc }");
             log.Message.Should().Be("text!");
         }
 

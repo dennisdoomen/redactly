@@ -78,4 +78,5 @@ builder.Logging.RedactLogStatements(x => x
 * Don't put sensitive data in exception messages. They are not redacted.
 * A marked object is not found when its property is declared as a type from another assembly, such as `IDisposable`, or when it is a generic type behind an interface.
 * A class with sensitive data is logged as its type name. Use `{@Payment}` to show its properties. Records always show them.
+* An object that can contain sensitive data always reaches the log provider as text, even if there is nothing to redact. Log a property separately if you need it as a structured value.
 * Without a registered redactor for a classification, the value is removed completely.
