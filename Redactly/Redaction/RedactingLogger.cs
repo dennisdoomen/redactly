@@ -143,7 +143,7 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
     /// </summary>
     private object? TryRedactContents(object state)
     {
-        if (GetPairs(state) is { } pairs)
+        if (StatePairs.Read(state) is { } pairs)
         {
             return redactor.TryRedact(pairs);
         }
@@ -155,17 +155,4 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
 
         return redacted is object?[] items ? $"[{string.Join(", ", items)}]" : redacted ?? "";
     }
-
-    /// <summary>
-    /// Returns the names and values in the state, or <c>null</c> if the state is another kind of object.
-    /// </summary>
-    private static IReadOnlyList<KeyValuePair<string, object?>>? GetPairs(object state) => state switch
-    {
-        IReadOnlyList<KeyValuePair<string, object?>> list => list,
-        IEnumerable<KeyValuePair<string, object?>> pairs => pairs.ToList(),
-        IEnumerable<KeyValuePair<string, string?>> pairs => pairs
-            .Select(pair => KeyValuePair.Create<string, object?>(pair.Key, pair.Value))
-            .ToList(),
-        _ => null
-    };
 }
