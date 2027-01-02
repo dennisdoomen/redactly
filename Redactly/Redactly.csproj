@@ -43,10 +43,11 @@
   </ItemGroup>
 
   <ItemGroup Label="Dependencies">
-    <PackageReference Include="Microsoft.Extensions.Compliance.Redaction" Version="10.11.1" />
-    <PackageReference Include="Microsoft.Extensions.Telemetry" Version="10.11.1" />
+    <PackageReference Include="Microsoft.Extensions.Compliance.Redaction" Version="11.1.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Telemetry" Version="11.1.0" />
     <!-- Also gives the projects that use this package the [LoggerMessage] generator that supports marked parameters -->
-    <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" Version="10.11.1" PrivateAssets="none" />
+    <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" Version="11.1.0" PrivateAssets="none" />
     <!-- Contains only source code, so projects that use this package don't get it -->
     <PackageReference Include="Reflectify" Version="1.11.1" PrivateAssets="all" />
   </ItemGroup>
