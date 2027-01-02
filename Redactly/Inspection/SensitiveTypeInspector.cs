@@ -324,7 +324,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             .Where(property => property.GetIndexParameters().Length == 0)
             .Where(property => property.GetMethod is { } getter && getter.GetBaseDefinition() == getter);
 
-        return properties.Concat(type.GetFields(flags)).ToArray();
+        return [.. properties, .. type.GetFields(flags)];
     }
 
     /// <summary>

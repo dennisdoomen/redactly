@@ -297,6 +297,24 @@ public class ChangingValueSpecs
         }
 
         [Fact]
+        public void A_provider_can_read_the_value_without_the_format()
+        {
+            // Arrange
+            using var log = new LogCapture();
+
+            // Act
+            using (log.Logger.BeginScope("For {Price:short}", new Price()))
+            {
+                log.Logger.LogInformation("Done");
+            }
+
+            // Assert
+            log.ScopeStates.Should().ContainSingle()
+                .Which.Should().BeAssignableTo<IReadOnlyList<KeyValuePair<string, object?>>>()
+                .Which[0].Value!.ToString().Should().Be("1.5 as ");
+        }
+
+        [Fact]
         public void A_format_that_shows_a_new_sensitive_value_is_not_used()
         {
             // Arrange
@@ -521,7 +539,7 @@ public class ChangingValueSpecs
     {
         public object? Value { get; set; }
 
-        public object? this[int index] => index;
+        public object this[int index] => index;
     }
 
     private sealed class Price : IFormattable
