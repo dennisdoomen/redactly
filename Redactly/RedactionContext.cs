@@ -5,6 +5,9 @@ namespace Redactly;
 /// </summary>
 internal sealed class RedactionContext
 {
+    /// <summary>
+    /// The number of values that were read so far, including the nested ones.
+    /// </summary>
     private int valueCount;
 
     /// <summary>
@@ -22,6 +25,9 @@ internal sealed class RedactionContext
     /// </summary>
     public int Changes { get; private set; }
 
+    /// <summary>
+    /// Registers that the result differs from the original value, so that the original is not logged.
+    /// </summary>
     public void MarkChange() => Changes++;
 
     /// <summary>

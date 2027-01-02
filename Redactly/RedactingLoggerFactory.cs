@@ -13,10 +13,13 @@ internal sealed class RedactingLoggerFactory(ILoggerFactory inner, Func<ILogger,
     /// </summary>
     public required bool OwnsInner { get; init; }
 
+    /// <inheritdoc />
     public ILogger CreateLogger(string categoryName) => wrap(inner.CreateLogger(categoryName), categoryName);
 
+    /// <inheritdoc />
     public void AddProvider(ILoggerProvider provider) => inner.AddProvider(provider);
 
+    /// <inheritdoc />
     public void Dispose()
     {
         if (OwnsInner)

@@ -24,9 +24,15 @@ internal static class ValueContents
     /// </summary>
     public const int MaxValues = 5000;
 
+    /// <summary>
+    /// Returns the keys and values of a dictionary.
+    /// </summary>
     public static IEnumerable<KeyValuePair<object, object?>> ReadEntries(IDictionary dictionary) =>
         dictionary.Keys.Cast<object>().Select(key => KeyValuePair.Create(key, dictionary[key]));
 
+    /// <summary>
+    /// Returns the items of a collection. A collection of more than one kind returns its names and values.
+    /// </summary>
     public static IEnumerable<object?> ReadItems(IEnumerable items, SensitiveType type)
     {
         IEnumerator enumerator = type.PairSequence is null
@@ -40,6 +46,9 @@ internal static class ValueContents
         }
     }
 
+    /// <summary>
+    /// Returns the key and value of a <see cref="KeyValuePair{TKey,TValue}"/>, whatever their types are.
+    /// </summary>
     public static KeyValuePair<object?, object?> ReadPair(object pair)
     {
         Type type = pair.GetType();

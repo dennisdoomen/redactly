@@ -8,6 +8,9 @@ namespace Redactly;
 /// </summary>
 internal sealed record PropertyRule(Type Type, string PropertyName, DataClassification Classification)
 {
+    /// <summary>
+    /// Returns <c>true</c> for the type of this rule, and for the types that derive from it or implement it.
+    /// </summary>
     public bool AppliesTo(Type type) => Type.IsAssignableFrom(type);
 
     /// <summary>

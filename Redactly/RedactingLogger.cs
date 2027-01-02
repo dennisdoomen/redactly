@@ -16,8 +16,10 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
     /// </remarks>
     public required bool RedactsMarkedParameters { get; init; }
 
+    /// <inheritdoc />
     public bool IsEnabled(LogLevel logLevel) => inner.IsEnabled(logLevel);
 
+    /// <inheritdoc />
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
@@ -50,6 +52,7 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
         inner.Log(logLevel, eventId, state, exception, formatter);
     }
 
+    /// <inheritdoc />
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull
     {
@@ -133,6 +136,10 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
 #pragma warning restore CA1031
     }
 
+    /// <summary>
+    /// Redacts the names and values in the state, or the state itself if it is another kind of object. Returns <c>null</c>
+    /// when there is nothing to redact.
+    /// </summary>
     private object? TryRedactContents(object state)
     {
         if (GetPairs(state) is { } pairs)
@@ -148,6 +155,9 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
         return redacted is object?[] items ? $"[{string.Join(", ", items)}]" : redacted ?? "";
     }
 
+    /// <summary>
+    /// Returns the names and values in the state, or <c>null</c> if the state is another kind of object.
+    /// </summary>
     private static IReadOnlyList<KeyValuePair<string, object?>>? GetPairs(object state) => state switch
     {
         IReadOnlyList<KeyValuePair<string, object?>> list => list,

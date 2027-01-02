@@ -22,6 +22,9 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
     /// </summary>
     private static readonly char[] Digits = [.. "0123456789"];
 
+    /// <summary>
+    /// The built-in names, without separators and regardless of their casing.
+    /// </summary>
     private static readonly FrozenDictionary<string, DataClassification> KnownNames = CreateKnownNames();
 
     /// <summary>
@@ -51,6 +54,9 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
         return null;
     }
 
+    /// <summary>
+    /// Looks up one or more joined words, such as <c>emailaddress</c>. Returns <c>null</c> for an unknown name.
+    /// </summary>
     private static DataClassification? Find(string candidate)
     {
         if (KnownNames.TryGetValue(candidate, out DataClassification classification))
@@ -104,6 +110,9 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
         return !char.IsUpper(name[index - 1]) || followsAcronym;
     }
 
+    /// <summary>
+    /// Collects the names of all categories.
+    /// </summary>
     private static FrozenDictionary<string, DataClassification> CreateKnownNames()
     {
         var names = new Dictionary<string, DataClassification>(StringComparer.OrdinalIgnoreCase);
@@ -114,6 +123,9 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
         return names.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Adds the names for the categories in <see cref="PersonalData"/>.
+    /// </summary>
     private static void AddPersonalData(Dictionary<string, DataClassification> names)
     {
         Add(names, PersonalData.Name,
@@ -183,6 +195,9 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
             "breitengrad", "längengrad", "laengengrad");
     }
 
+    /// <summary>
+    /// Adds the names for the categories in <see cref="SpecialPersonalData"/>.
+    /// </summary>
     private static void AddSpecialPersonalData(Dictionary<string, DataClassification> names)
     {
         Add(names, SpecialPersonalData.EthnicOrigin,
@@ -228,6 +243,9 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
             "orientationsexuelle");
     }
 
+    /// <summary>
+    /// Adds the names of one category. Fails on a name that is used twice, because it can only have one category.
+    /// </summary>
     private static void Add(Dictionary<string, DataClassification> names, DataClassification classification,
         params string[] values)
     {

@@ -36,6 +36,9 @@ public static class LoggingBuilderExtensions
         return builder;
     }
 
+    /// <summary>
+    /// Returns the options of an earlier call, so that all calls change the same options.
+    /// </summary>
     private static LogRedactionOptions GetOrAddOptions(IServiceCollection services)
     {
         object? existing = services
@@ -52,6 +55,9 @@ public static class LoggingBuilderExtensions
         return options;
     }
 
+    /// <summary>
+    /// Replaces the registered logger factory by one that wraps it. Does nothing if that has already happened.
+    /// </summary>
     private static void WrapLoggerFactory(ILoggingBuilder builder, LogRedactionOptions options)
     {
         // The last registration is the one that is used, so another method can have replaced ours
@@ -85,10 +91,16 @@ public static class LoggingBuilderExtensions
         builder.Services.Replace(ServiceDescriptor.Singleton(typeof(ILogger<>), typeof(CheckedLogger<>)));
     }
 
+    /// <summary>
+    /// Finds out whether the factory is the default one, or the one that <c>EnableRedaction</c> registers.
+    /// </summary>
     private static bool IsMicrosoftFactory(ServiceDescriptor factory) =>
         factory.ImplementationType?.Assembly is { } assembly
         && (assembly == typeof(LoggerFactory).Assembly || assembly == typeof(LoggingRedactionExtensions).Assembly);
 
+    /// <summary>
+    /// Creates the factory that redacts everything before it reaches the loggers of the original factory.
+    /// </summary>
     private static RedactingLoggerFactory CreateRedactingFactory(ServiceDescriptor original, IServiceProvider provider,
         LogRedactionOptions options, bool redactMarkedParameters)
     {
@@ -102,6 +114,9 @@ public static class LoggingBuilderExtensions
         };
     }
 
+    /// <summary>
+    /// Creates the factory for the report mode. The report is written to a logger of the original factory.
+    /// </summary>
     private static RedactingLoggerFactory CreateReportingFactory(ServiceDescriptor original, IServiceProvider provider,
         LogRedactionOptions options)
     {
@@ -115,6 +130,9 @@ public static class LoggingBuilderExtensions
         };
     }
 
+    /// <summary>
+    /// Creates the wrapped factory in the way it was registered: as an instance, a method or a type.
+    /// </summary>
     private static ILoggerFactory CreateOriginalFactory(ServiceDescriptor descriptor, IServiceProvider provider)
     {
         object factory = descriptor.ImplementationInstance

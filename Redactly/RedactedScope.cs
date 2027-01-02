@@ -19,8 +19,10 @@ namespace Redactly;
 internal sealed class RedactedScope(ICollection<KeyValuePair<string, object?>> source, ValueRedactor redactor)
     : IReadOnlyCollection<KeyValuePair<string, object?>>
 {
+    /// <inheritdoc />
     public int Count => source.Count;
 
+    /// <inheritdoc />
     public IEnumerator<KeyValuePair<string, object?>> GetEnumerator()
     {
         KeyValuePair<string, object?>[] items = source.ToArray();
@@ -29,8 +31,12 @@ internal sealed class RedactedScope(ICollection<KeyValuePair<string, object?>> s
         return redacted.GetEnumerator();
     }
 
+    /// <inheritdoc />
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>
+    /// Returns the redacted values as text, or the own text of the scope if there is nothing to redact.
+    /// </summary>
     public override string? ToString() => redactor.TryRedact(source.ToArray()) is { } redacted
         ? redacted.ToString()
         : source.ToString();

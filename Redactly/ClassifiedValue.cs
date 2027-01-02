@@ -10,6 +10,9 @@ namespace Redactly;
 /// </remarks>
 public sealed class ClassifiedValue
 {
+    /// <summary>
+    /// Marks a value as sensitive. Applications use <see cref="ClassifiedValueExtensions.AsSensitive"/> for this.
+    /// </summary>
     internal ClassifiedValue(object? value, DataClassification classification)
     {
         Value = value;
@@ -21,6 +24,9 @@ public sealed class ClassifiedValue
     /// </summary>
     public DataClassification Classification { get; }
 
+    /// <summary>
+    /// Gets the original value, without any redaction.
+    /// </summary>
     internal object? Value { get; }
 
     /// <inheritdoc />
