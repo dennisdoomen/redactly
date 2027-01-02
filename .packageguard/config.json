@@ -29,6 +29,12 @@
                 "versions": "[16.3.0]",
                 "reason": "Only used by the build script, through Fallout. It is not part of the Redactly package.",
                 "expiresOn": "2027-03-31"
+            },
+            {
+                "package": "Reflectify",
+                "versions": "[2.0.0]",
+                "reason": "Published on 2027-01-02, so it is younger than the minimum age. It is our own package and contains only source code.",
+                "expiresOn": "2027-01-05"
             }
         ]
     }
