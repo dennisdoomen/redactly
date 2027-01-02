@@ -55,6 +55,32 @@ public class ValueRedactionSpecs
         }
 
         [Fact]
+        public void A_custom_text_of_a_derived_record_does_not_show_the_other_properties()
+        {
+            // Arrange
+            using var log = new LogCapture();
+
+            // Act
+            log.Logger.LogInformation("{Record}", new DerivedRecordWithCustomText(Iban, "hidden"));
+
+            // Assert
+            log.Message.Should().Be(typeof(DerivedRecordWithCustomText).ToString());
+        }
+
+        [Fact]
+        public void A_derived_record_that_chooses_what_it_prints_does_not_show_the_other_properties()
+        {
+            // Arrange
+            using var log = new LogCapture();
+
+            // Act
+            log.Logger.LogInformation("{Record}", new DerivedRecordWithCustomMembers(Iban, "hidden"));
+
+            // Assert
+            log.Message.Should().Be(typeof(DerivedRecordWithCustomMembers).ToString());
+        }
+
+        [Fact]
         public void The_destructuring_operator_shows_all_properties()
         {
             // Arrange
@@ -590,6 +616,18 @@ public class ValueRedactionSpecs
     private sealed record RecordWithCustomMembers(string Iban, string Password)
     {
         private bool PrintMembers(System.Text.StringBuilder builder) => builder.Append(Iban).Length > 0;
+    }
+
+    private record BaseRecord(string Iban);
+
+    private sealed record DerivedRecordWithCustomText(string Iban, string Password) : BaseRecord(Iban)
+    {
+        public override string ToString() => $"{Iban}";
+    }
+
+    private sealed record DerivedRecordWithCustomMembers(string Iban, string Password) : BaseRecord(Iban)
+    {
+        protected override bool PrintMembers(System.Text.StringBuilder builder) => builder.Append(Iban).Length > 0;
     }
 
     private sealed record Payment([property: IbanData] string Account);
