@@ -22,7 +22,7 @@
         <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
       </PackageReference>
       <!-- Version 11 does not support .NET 8 -->
-      <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+      <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
       <PackageReference Include="FluentAssertions" Version="8.12.1" />
       <PackageReference Include="JetBrains.Annotations" Version="2026.2.0" />
       <PackageReference Include="coverlet.collector" Version="10.1.1" PrivateAssets="all">
