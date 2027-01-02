@@ -3,7 +3,7 @@ using System.Collections;
 namespace Redactly.Redaction;
 
 /// <summary>
-/// Redacts the values of a scope that the application can still change, such as a dictionary.
+/// Redacts the values of a scope that the application can still change, such as a dictionary, or a read-only view of one.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -16,17 +16,17 @@ namespace Redactly.Redaction;
 /// it is read.
 /// </para>
 /// </remarks>
-internal sealed class RedactedScope(ICollection<KeyValuePair<string, object?>> source, ValueRedactor redactor)
+internal sealed class RedactedScope(IEnumerable source, ValueRedactor redactor)
     : IReadOnlyCollection<KeyValuePair<string, object?>>
 {
     /// <inheritdoc />
-    public int Count => source.Count;
+    public int Count => ReadPairs().Length;
 
     /// <inheritdoc />
     public IEnumerator<KeyValuePair<string, object?>> GetEnumerator()
     {
-        KeyValuePair<string, object?>[] items = source.ToArray();
-        IEnumerable<KeyValuePair<string, object?>> redacted = redactor.TryRedact(items) ?? items.AsEnumerable();
+        KeyValuePair<string, object?>[] pairs = ReadPairs();
+        IEnumerable<KeyValuePair<string, object?>> redacted = redactor.TryRedact(pairs) ?? pairs.AsEnumerable();
 
         return redacted.GetEnumerator();
     }
@@ -37,7 +37,12 @@ internal sealed class RedactedScope(ICollection<KeyValuePair<string, object?>> s
     /// <summary>
     /// Returns the redacted values as text, or the own text of the scope if there is nothing to redact.
     /// </summary>
-    public override string? ToString() => redactor.TryRedact(source.ToArray()) is { } redacted
+    public override string? ToString() => redactor.TryRedact(ReadPairs()) is { } redacted
         ? redacted.ToString()
         : source.ToString();
+
+    /// <summary>
+    /// Copies the current names and values.
+    /// </summary>
+    private KeyValuePair<string, object?>[] ReadPairs() => StatePairs.Copy(source) ?? [];
 }

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.ObjectModel;
 using Microsoft.Extensions.Logging;
 
 // The specs verify ordinary log statements
@@ -12,6 +13,27 @@ namespace Redactly.Specs;
 public class ChangingValueSpecs
 {
     private const string Iban = "NL99IBAN1234567890";
+
+    public class ValuesInAScope
+    {
+        [Fact]
+        public void A_value_that_is_added_behind_a_read_only_dictionary_is_redacted()
+        {
+            // Arrange
+            using var log = new LogCapture();
+            var source = new Dictionary<string, object?> { ["Name"] = "orders" };
+
+            // Act
+            using (log.Logger.BeginScope(new ReadOnlyDictionary<string, object?>(source)))
+            {
+                source["Iban"] = Iban;
+                log.Logger.LogInformation("Done");
+            }
+
+            // Assert
+            log.Scopes.Should().Equal("Name: orders, Iban: NL99*** <Name=orders; Iban=NL99***>");
+        }
+    }
 
     public class ValuesThatChangeWhileTheyAreChecked
     {

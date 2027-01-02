@@ -1,3 +1,4 @@
+using System.Collections;
 using Microsoft.Extensions.Logging;
 using Redactly.Logging;
 
@@ -57,9 +58,10 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull
     {
-        if (state is ICollection<KeyValuePair<string, object?>> { IsReadOnly: false } changeablePairs)
+        // A read-only collection can be a view of a collection that the application still changes
+        if (state is ICollection<KeyValuePair<string, object?>> or IReadOnlyDictionary<string, object?>)
         {
-            return inner.BeginScope(new RedactedScope(changeablePairs, redactor));
+            return inner.BeginScope(new RedactedScope((IEnumerable)state, redactor));
         }
 
         // Some logging libraries recognize a tuple as a name and a value
