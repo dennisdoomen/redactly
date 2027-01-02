@@ -52,6 +52,10 @@ dotnet_diagnostic.SA1401.severity = none
 # Reason: Not needed for tests
 dotnet_diagnostic.RCS1102.severity = none
 
+# Purpose: Make types internal, because nothing outside the assembly uses them
+# Reason: xUnit only runs public test classes
+dotnet_diagnostic.CA1515.severity = none
+
 # Purpose: Type contains the word 'and'
 # Reason: Not needed for tests
 dotnet_diagnostic.AV1000.severity = none

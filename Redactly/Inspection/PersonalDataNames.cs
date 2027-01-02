@@ -65,7 +65,7 @@ internal sealed class PersonalDataNames(IReadOnlySet<DataClassification> exclude
         }
 
         // Also recognize a simple plural, such as "emails"
-        return candidate.EndsWith("s", StringComparison.OrdinalIgnoreCase)
+        return candidate is [.., 's' or 'S']
             && KnownNames.TryGetValue(candidate[..^1], out classification)
                 ? classification
                 : null;
