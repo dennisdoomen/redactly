@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Compliance.Classification;
 
-namespace Redactly;
+namespace Redactly.Inspection;
 
 /// <summary>
 /// What is known about the sensitive data in a type.

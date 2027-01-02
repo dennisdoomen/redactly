@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Compliance.Classification;
 
-namespace Redactly;
+namespace Redactly.Reporting;
 
 /// <summary>
 /// The location of a sensitive value in a log statement, such as <c>Customer.Email</c>. It never contains the value.

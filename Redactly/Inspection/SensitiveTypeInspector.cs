@@ -7,7 +7,7 @@ using System.Text;
 using Microsoft.Extensions.Compliance.Classification;
 using Reflectify;
 
-namespace Redactly;
+namespace Redactly.Inspection;
 
 /// <summary>
 /// Determines which types, properties and names contain sensitive data.

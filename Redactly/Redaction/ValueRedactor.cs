@@ -3,9 +3,11 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
+using Redactly.Inspection;
+using Redactly.Logging;
 using Reflectify;
 
-namespace Redactly;
+namespace Redactly.Redaction;
 
 /// <summary>
 /// Replaces sensitive values, including the ones inside objects and collections.

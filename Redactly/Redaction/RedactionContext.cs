@@ -1,4 +1,6 @@
-namespace Redactly;
+using Redactly.Inspection;
+
+namespace Redactly.Redaction;
 
 /// <summary>
 /// Keeps track of the progress while a single logged value is redacted.

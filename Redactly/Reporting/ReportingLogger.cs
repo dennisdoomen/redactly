@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
+using Redactly.Redaction;
 
-namespace Redactly;
+namespace Redactly.Reporting;
 
 /// <summary>
 /// Passes everything on unchanged, and reports what <see cref="RedactingLogger"/> would redact.

@@ -1,7 +1,9 @@
 using System.Collections;
 using System.Reflection;
+using Redactly.Redaction;
+using Redactly.Reporting;
 
-namespace Redactly;
+namespace Redactly.Inspection;
 
 /// <summary>
 /// Reads the contents of values, in the same way for <see cref="ValueRedactor"/> and <see cref="SensitiveValueFinder"/>.

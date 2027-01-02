@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 
-namespace Redactly;
+namespace Redactly.Logging;
 
 /// <summary>
 /// Formats a message template with redacted values, in the same way as Microsoft.Extensions.Logging.

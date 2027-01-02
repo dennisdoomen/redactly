@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
+using Redactly.Logging;
 
-namespace Redactly;
+namespace Redactly.Redaction;
 
 /// <summary>
 /// Redacts the state of log entries and scopes before it passes them on to another logger.

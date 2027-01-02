@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.Extensions.Compliance.Classification;
 
-namespace Redactly;
+namespace Redactly.Inspection;
 
 /// <summary>
 /// Classifies a property of a type, and of all types that derive from it or implement it.

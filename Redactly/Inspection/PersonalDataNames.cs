@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using Microsoft.Extensions.Compliance.Classification;
 
-namespace Redactly;
+namespace Redactly.Inspection;
 
 /// <summary>
 /// Recognizes names that usually contain personal data, in English, Dutch, German and French.

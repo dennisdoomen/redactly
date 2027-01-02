@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Logging;
+using Redactly.Redaction;
+using Redactly.Reporting;
 
-namespace Redactly;
+namespace Redactly.Logging;
 
 /// <summary>
 /// Wraps every logger of another factory in a <see cref="RedactingLogger"/>, or in a <see cref="ReportingLogger"/> when

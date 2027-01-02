@@ -2,6 +2,10 @@ using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Redactly.Inspection;
+using Redactly.Logging;
+using Redactly.Redaction;
+using Redactly.Reporting;
 
 namespace Redactly;
 
