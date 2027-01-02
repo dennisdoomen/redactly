@@ -22,6 +22,11 @@ internal sealed class RedactedState(KeyValuePair<string, object?>[] items)
         init => text = value;
     }
 
+    /// <summary>
+    /// Gets a value indicating whether something was redacted. Otherwise, this only prevents that the values can still change.
+    /// </summary>
+    public bool IsRedacted { get; init; }
+
     /// <inheritdoc />
     public int Count => items.Length;
 
@@ -34,6 +39,11 @@ internal sealed class RedactedState(KeyValuePair<string, object?>[] items)
 
     /// <inheritdoc />
     IEnumerator IEnumerable.GetEnumerator() => items.GetEnumerator();
+
+    /// <summary>
+    /// Returns the same values with a message that is already formatted.
+    /// </summary>
+    public RedactedState WithMessage(string message) => new(items) { Message = message, IsRedacted = IsRedacted };
 
     /// <summary>
     /// Returns the message with the redacted values.

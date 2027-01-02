@@ -18,6 +18,11 @@ internal sealed class RedactionContext
     public required bool ShowMembers { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the result is ignored, and only <see cref="Changes"/> matters.
+    /// </summary>
+    public bool OnlyChecks { get; init; }
+
+    /// <summary>
     /// Gets the objects that contain the current value.
     /// </summary>
     public List<object> Parents { get; } = [];

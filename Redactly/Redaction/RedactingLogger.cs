@@ -1,3 +1,4 @@
+using System.Collections;
 using Microsoft.Extensions.Logging;
 using Redactly.Logging;
 
@@ -40,8 +41,12 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
                 return;
             }
         }
-        else if (TryRedactState(state) is { } redactedState)
+        else if (RedactState(state) is { IsReplaced: true } result)
         {
+            object redactedState = result.IsRedacted || StatePairs.IsFixed(state!)
+                ? result.Value!
+                : KeepMessage(state, exception, formatter, result.Value!);
+
             inner.Log(logLevel, eventId, redactedState, exception, static (redacted, _) => redacted.ToString()!);
             return;
         }
@@ -57,22 +62,34 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull
     {
-        if (state is ICollection<KeyValuePair<string, object?>> { IsReadOnly: false } changeablePairs)
+        // A read-only collection can be a view of a collection that the application still changes
+        if (state is ICollection<KeyValuePair<string, object?>> or IReadOnlyDictionary<string, object?>)
         {
-            return inner.BeginScope(new RedactedScope(changeablePairs, redactor));
+            return inner.BeginScope(new RedactedScope((IEnumerable)state, redactor));
         }
 
         // Some logging libraries recognize a tuple as a name and a value
         if (state is ValueTuple<string, object?> pair)
         {
-            return inner.BeginScope(redactor.TryRedact(pair.Item1, pair.Item2, out object? redacted)
-                ? (pair.Item1, redacted)
-                : pair);
+            return inner.BeginScope((pair.Item1, redactor.Redact(pair.Item1, pair.Item2).Value));
         }
 
-        return TryRedactState(state) is { } redactedState
-            ? inner.BeginScope(redactedState)
-            : inner.BeginScope(state);
+        RedactionResult result = RedactState(state);
+        if (!result.IsRedacted
+            && state is ICollection<KeyValuePair<string, string?>> or IReadOnlyDictionary<string, string?>)
+        {
+            return inner.BeginScope(new RedactedTextScope((IEnumerable<KeyValuePair<string, string?>>)state, redactor));
+        }
+
+        if (!result.IsReplaced)
+        {
+            return inner.BeginScope(state);
+        }
+
+        bool hasOwnText = result.Value is RedactedState { IsRedacted: false } && !StatePairs.IsFixed(state);
+        return inner.BeginScope(hasOwnText
+            ? KeepMessage(state, exception: null, static (original, _) => $"{original}", result.Value!)
+            : result.Value!);
     }
 
     /// <summary>
@@ -83,10 +100,11 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
     {
         for (int index = 0; index < state.TagsCount; index++)
         {
-            (string name, object? value) = state.TagArray[index];
-            if (name != MessageTemplate.OriginalFormatKey && redactor.TryRedact(name, value, out object? redacted))
+            string name = state.TagArray[index].Key;
+            if (name != MessageTemplate.OriginalFormatKey)
             {
-                state.TagArray[index] = new KeyValuePair<string, object?>(name, redacted);
+                object? value = redactor.RedactWithFormat(state.TagArray, index).Value;
+                state.TagArray[index] = new KeyValuePair<string, object?>(name, value);
             }
         }
     }
@@ -116,19 +134,77 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
         [.. state.RedactedTagArray[..state.ClassifiedTagsCount], .. state.TagArray[..state.TagsCount]];
 
     /// <summary>
-    /// Returns <c>null</c> when the state doesn't contain anything to redact.
+    /// Redacts a state of any kind. The result is not replaced when the state can't contain sensitive data.
     /// </summary>
-    private object? TryRedactState(object? state)
+    private RedactionResult RedactState(object? state)
     {
         if (state is null or string)
         {
-            return null;
+            return default;
         }
 
 #pragma warning disable CA1031 // Redacting must never break the application
         try
         {
-            return TryRedactContents(state);
+            return StatePairs.Read(state) is { } pairs
+                ? RedactPairs(state, pairs)
+                : RedactObject(state);
+        }
+        catch (Exception)
+        {
+            return new RedactionResult(ValueRedactor.Error) { IsReplaced = true, IsRedacted = true };
+        }
+#pragma warning restore CA1031
+    }
+
+    /// <summary>
+    /// Redacts the names and values in the state. A collection that can change is always replaced, because the application can
+    /// add sensitive data to it before a log provider reads it.
+    /// </summary>
+    private RedactionResult RedactPairs(object state, IReadOnlyList<KeyValuePair<string, object?>> pairs)
+    {
+        RedactedState? redacted = redactor.TryRedact(pairs);
+        if (redacted is null && state is ICollection<KeyValuePair<string, object?>> { IsReadOnly: false })
+        {
+            redacted = new RedactedState([.. pairs]);
+        }
+
+        return new RedactionResult(redacted) { IsReplaced = redacted is not null, IsRedacted = redacted?.IsRedacted == true };
+    }
+
+    /// <summary>
+    /// Redacts a state without names.
+    /// </summary>
+    private RedactionResult RedactObject(object state)
+    {
+        RedactionResult result = redactor.Redact("", state);
+
+        return result.Value is object?[] items
+            ? result with { Value = $"[{string.Join(", ", items)}]" }
+            : result with { Value = result.Value ?? "" };
+    }
+
+    /// <summary>
+    /// Keeps the message of a state without anything to redact, because the application can use its own way to format it.
+    /// </summary>
+    /// <remarks>
+    /// The message is created from the original state. So that is checked again, to find out whether it was changed in the
+    /// meantime.
+    /// </remarks>
+    private object KeepMessage<TState>(TState state, Exception? exception, Func<TState, Exception?, string> formatter,
+        object redactedState)
+    {
+#pragma warning disable CA1031 // Redacting must never break the application
+        try
+        {
+            string message = formatter(state, exception);
+            RedactionResult check = RedactState(state);
+            if (check.IsRedacted)
+            {
+                return check.Value!;
+            }
+
+            return redactedState is RedactedState pairs ? pairs.WithMessage(message) : message;
         }
         catch (Exception)
         {
@@ -136,36 +212,4 @@ internal sealed class RedactingLogger(ILogger inner, ValueRedactor redactor) : I
         }
 #pragma warning restore CA1031
     }
-
-    /// <summary>
-    /// Redacts the names and values in the state, or the state itself if it is another kind of object. Returns <c>null</c>
-    /// when there is nothing to redact.
-    /// </summary>
-    private object? TryRedactContents(object state)
-    {
-        if (GetPairs(state) is { } pairs)
-        {
-            return redactor.TryRedact(pairs);
-        }
-
-        if (!redactor.TryRedact("", state, out object? redacted))
-        {
-            return null;
-        }
-
-        return redacted is object?[] items ? $"[{string.Join(", ", items)}]" : redacted ?? "";
-    }
-
-    /// <summary>
-    /// Returns the names and values in the state, or <c>null</c> if the state is another kind of object.
-    /// </summary>
-    private static IReadOnlyList<KeyValuePair<string, object?>>? GetPairs(object state) => state switch
-    {
-        IReadOnlyList<KeyValuePair<string, object?>> list => list,
-        IEnumerable<KeyValuePair<string, object?>> pairs => pairs.ToList(),
-        IEnumerable<KeyValuePair<string, string?>> pairs => pairs
-            .Select(pair => KeyValuePair.Create<string, object?>(pair.Key, pair.Value))
-            .ToList(),
-        _ => null
-    };
 }

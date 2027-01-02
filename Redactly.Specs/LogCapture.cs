@@ -2,6 +2,7 @@ using System.Collections;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using static System.FormattableString;
 
 namespace Redactly.Specs;
 
@@ -110,15 +111,20 @@ internal sealed class LogCapture : IDisposable
                 Func<TState, Exception?, string> formatter) => report.Add(formatter(state, exception));
         }
 
+        /// <summary>
+        /// Uses the invariant culture, like the JSON console provider.
+        /// </summary>
         private static string Describe(object? state)
         {
+            string text = Invariant($"{state}");
+
             return state is IEnumerable<KeyValuePair<string, object?>> pairs
-                ? $"{state} <{string.Join("; ", pairs.Select(pair => $"{pair.Key}={DescribeValue(pair.Value)}"))}>"
-                : $"{state}";
+                ? $"{text} <{string.Join("; ", pairs.Select(pair => $"{pair.Key}={DescribeValue(pair.Value)}"))}>"
+                : text;
         }
 
         private static string DescribeValue(object? value) => value is IEnumerable items and not string
-            ? string.Join(",", items.Cast<object?>())
-            : $"{value}";
+            ? string.Join(",", items.Cast<object?>().Select(item => Invariant($"{item}")))
+            : Invariant($"{value}");
     }
 }
