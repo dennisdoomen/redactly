@@ -49,6 +49,7 @@ public class PersonalDataSpecs
         [InlineData("customerEmail")]
         [InlineData("Customer.E-mail")]
         [InlineData("Emails")]
+        [InlineData("EMAILS")]
         [InlineData("Email1")]
         [InlineData("phone_2")]
         [InlineData("@Email")]
