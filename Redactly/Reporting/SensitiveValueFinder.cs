@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
+using Redactly.Inspection;
+using Redactly.Redaction;
 using Reflectify;
 
-namespace Redactly;
+namespace Redactly.Reporting;
 
 /// <summary>
 /// Finds the sensitive values that <see cref="ValueRedactor"/> would redact, without changing or redacting anything.

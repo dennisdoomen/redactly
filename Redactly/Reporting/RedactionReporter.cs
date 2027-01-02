@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Logging;
+using Redactly.Logging;
 
-namespace Redactly;
+namespace Redactly.Reporting;
 
 /// <summary>
 /// Logs a warning for every value that would be redacted. The same value in the same log statement is reported once.

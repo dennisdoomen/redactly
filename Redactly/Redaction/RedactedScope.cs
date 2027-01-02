@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Redactly;
+namespace Redactly.Redaction;
 
 /// <summary>
 /// Redacts the values of a scope that the application can still change, such as a dictionary.

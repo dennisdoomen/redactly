@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace Redactly;
+namespace Redactly.Logging;
 
 /// <summary>
 /// Throws when a later registration, such as <c>EnableRedaction</c> or <c>EnableEnrichment</c>, has replaced the

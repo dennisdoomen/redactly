@@ -1,6 +1,7 @@
 using System.Collections;
+using Redactly.Logging;
 
-namespace Redactly;
+namespace Redactly.Redaction;
 
 /// <summary>
 /// Replaces the original state of a log entry or scope that contains sensitive data.

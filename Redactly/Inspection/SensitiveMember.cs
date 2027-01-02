@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.Extensions.Compliance.Classification;
 
-namespace Redactly;
+namespace Redactly.Inspection;
 
 /// <summary>
 /// A readable property or field, with its classification if it is sensitive.
