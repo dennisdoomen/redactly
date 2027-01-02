@@ -8,6 +8,9 @@ namespace Redactly;
 /// </summary>
 public static class SpecialPersonalData
 {
+    /// <summary>
+    /// The name of the group that all classifications in this class belong to.
+    /// </summary>
     private const string Taxonomy = "Redactly.SpecialPersonalData";
 
     /// <summary>

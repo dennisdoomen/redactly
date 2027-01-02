@@ -26,6 +26,10 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
     public IEnumerable<SensitiveValue> Find(object state) =>
         Find(state.GetType().Name, state, inherited: null, []).Take(ValueContents.MaxValues);
 
+    /// <summary>
+    /// Finds the sensitive values in a nested value. The path describes where the value is, such as
+    /// <c>Order.Customer.Email</c>.
+    /// </summary>
     private IEnumerable<SensitiveValue> Find(string path, object? value, DataClassification? inherited, object[] parents)
     {
         if (value is null)
@@ -51,6 +55,9 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
         return canSkip ? [] : FindInContents(path, value, type, [.. parents, value]);
     }
 
+    /// <summary>
+    /// Searches the items or properties of a value.
+    /// </summary>
     private IEnumerable<SensitiveValue> FindInContents(string path, object value, SensitiveType type, object[] parents)
     {
         return value switch
@@ -71,11 +78,17 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
         };
     }
 
+    /// <summary>
+    /// Searches an item of a collection. The items of some dictionaries are pairs of a name and a value.
+    /// </summary>
     private IEnumerable<SensitiveValue> FindInItem(string path, object? item, object[] parents) =>
         item is not null && item.GetType().IsKeyValuePair()
             ? FindInPair(path, item, parents)
             : Find($"{path}[]", item, inherited: null, parents);
 
+    /// <summary>
+    /// Searches the items of a tuple. In a tuple of a name and a value, the name can make the value sensitive.
+    /// </summary>
     private IEnumerable<SensitiveValue> FindInTuple(string path, ITuple tuple, object[] parents)
     {
         DataClassification? named = inspector.ClassifyName(SensitiveTypeInspector.GetNameInTuple(tuple));
@@ -84,6 +97,9 @@ internal sealed class SensitiveValueFinder(SensitiveTypeInspector inspector)
             .SelectMany(index => Find($"{path}.Item{index + 1}", tuple[index], index == 1 ? named : null, parents));
     }
 
+    /// <summary>
+    /// Searches the key and the value of a pair.
+    /// </summary>
     private IEnumerable<SensitiveValue> FindInPair(string path, object pair, object[] parents)
     {
         (object? key, object? value) = ValueContents.ReadPair(pair);

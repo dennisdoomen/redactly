@@ -15,13 +15,29 @@ internal sealed class MessageTemplate
     /// </summary>
     public const string OriginalFormatKey = "{OriginalFormat}";
 
+    /// <summary>
+    /// The number of parsed templates to keep. Templates that are built at runtime would otherwise use more and more memory.
+    /// </summary>
     private const int MaxCachedTemplates = 1024;
 
+    /// <summary>
+    /// The templates that are already parsed, by their original text.
+    /// </summary>
     private static readonly ConcurrentDictionary<string, MessageTemplate> Cache = new(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The template with numbers instead of names, such as <c>Paid {0} to {1}</c>.
+    /// </summary>
     private readonly CompositeFormat compositeFormat;
+
+    /// <summary>
+    /// The names of the placeholders, in the order in which they occur in the template.
+    /// </summary>
     private readonly string[] names;
 
+    /// <summary>
+    /// Parses a template by replacing the name of each placeholder with its position.
+    /// </summary>
     private MessageTemplate(string template)
     {
         var format = new StringBuilder();
@@ -52,6 +68,9 @@ internal sealed class MessageTemplate
         names = [.. placeholders];
     }
 
+    /// <summary>
+    /// Builds the message of a log entry from its values. Without a template, this lists the names and values.
+    /// </summary>
     public static string Format(KeyValuePair<string, object?>[] items)
     {
         object? template = Array.FindLast(items, item => item.Key == OriginalFormatKey).Value;
@@ -61,6 +80,9 @@ internal sealed class MessageTemplate
             : string.Join(", ", items.Select(item => $"{item.Key}: {ToDisplayValue(item.Value)}"));
     }
 
+    /// <summary>
+    /// Adds a placeholder, and keeps its alignment and format, such as <c>,10:N2</c>.
+    /// </summary>
     private static void AppendPlaceholder(string placeholder, StringBuilder format, List<string> placeholders)
     {
         int alignmentOrFormat = placeholder.AsSpan().IndexOfAny(',', ':');
@@ -71,6 +93,9 @@ internal sealed class MessageTemplate
         placeholders.Add(name);
     }
 
+    /// <summary>
+    /// Parses a template the first time that it is used, and keeps the result while there is room in the cache.
+    /// </summary>
     private static MessageTemplate GetOrParse(string text)
     {
         if (!Cache.TryGetValue(text, out MessageTemplate? template))
@@ -85,6 +110,9 @@ internal sealed class MessageTemplate
         return template;
     }
 
+    /// <summary>
+    /// Fills in the values in the template.
+    /// </summary>
     private string FormatWith(KeyValuePair<string, object?>[] items)
     {
         var arguments = new object?[names.Length];
@@ -111,8 +139,14 @@ internal sealed class MessageTemplate
         return Array.Find(items, item => WithoutOperator(item.Key).SequenceEqual(WithoutOperator(name))).Value;
     }
 
+    /// <summary>
+    /// Removes the <c>@</c> or <c>$</c> at the start of a name, because generated log methods leave it out.
+    /// </summary>
     private static ReadOnlySpan<char> WithoutOperator(string name) => name.AsSpan().TrimStart("@$");
 
+    /// <summary>
+    /// Shows missing values and collections in the same way as Microsoft.Extensions.Logging does.
+    /// </summary>
     private static object ToDisplayValue(object? value) => value switch
     {
         null => "(null)",

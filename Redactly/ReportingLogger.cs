@@ -7,8 +7,10 @@ namespace Redactly;
 /// </summary>
 internal sealed class ReportingLogger(ILogger inner, string category, RedactionReporter reporter) : ILogger
 {
+    /// <inheritdoc />
     public bool IsEnabled(LogLevel logLevel) => inner.IsEnabled(logLevel);
 
+    /// <inheritdoc />
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
@@ -30,6 +32,7 @@ internal sealed class ReportingLogger(ILogger inner, string category, RedactionR
         }
     }
 
+    /// <inheritdoc />
     public IDisposable? BeginScope<TState>(TState state)
         where TState : notnull
     {

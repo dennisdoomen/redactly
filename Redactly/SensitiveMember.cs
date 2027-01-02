@@ -8,6 +8,9 @@ namespace Redactly;
 /// </summary>
 internal sealed record SensitiveMember(MemberInfo Member, DataClassification? Classification)
 {
+    /// <summary>
+    /// Gets the name of the property or field.
+    /// </summary>
     public string Name => Member.Name;
 
     /// <summary>

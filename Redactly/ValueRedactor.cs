@@ -20,6 +20,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
     /// </summary>
     public const string Error = "[error]";
 
+    /// <summary>
+    /// Knows which types and names are sensitive.
+    /// </summary>
     private readonly SensitiveTypeInspector inspector = new(options);
 
     /// <summary>
@@ -68,6 +71,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
 #pragma warning restore CA1031
     }
 
+    /// <summary>
+    /// Redacts a value that is logged under the given name. Returns the same instance if there is nothing to redact.
+    /// </summary>
     private object? Redact(string name, object value)
     {
 #pragma warning disable CA1031 // Redacting must never break the application, for example when a type can't be loaded
@@ -88,6 +94,10 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
 #pragma warning restore CA1031
     }
 
+    /// <summary>
+    /// Redacts a value at any level. The inherited classification comes from the name, property or collection that contains
+    /// it.
+    /// </summary>
     private object? Redact(object? value, DataClassification? inherited, RedactionContext context)
     {
         if (value is null)
@@ -122,6 +132,10 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
             : RedactNested(value, type, classification, context);
     }
 
+    /// <summary>
+    /// Redacts the contents of a value, and returns the value itself if nothing in it was redacted. Stops at circular
+    /// references and at too many levels.
+    /// </summary>
     private object RedactNested(object value, SensitiveType type, DataClassification? classification, RedactionContext context)
     {
         if (context.Parents.Exists(parent => ReferenceEquals(parent, value)))
@@ -155,6 +169,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         }
     }
 
+    /// <summary>
+    /// Redacts the items or properties of a value.
+    /// </summary>
     private object RedactContents(object value, SensitiveType type, DataClassification? classification, RedactionContext context)
     {
         return value switch
@@ -167,6 +184,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         };
     }
 
+    /// <summary>
+    /// Redacts the keys and values of a dictionary, and returns them as text.
+    /// </summary>
     private string RedactDictionary(IDictionary dictionary, DataClassification? classification, RedactionContext context)
     {
         IEnumerable<string> entries = context.Limit(ValueContents.ReadEntries(dictionary))
@@ -184,6 +204,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         return RedactEntry(key, value, classification: null, context);
     }
 
+    /// <summary>
+    /// Redacts a key and its value. The key can be a name that makes the value sensitive.
+    /// </summary>
     private string RedactEntry(object? key, object? value, DataClassification? classification, RedactionContext context)
     {
         DataClassification? valueClassification = classification ?? inspector.ClassifyName(key?.ToString() ?? "");
@@ -193,6 +216,10 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         return $"{keyText} = {valueText}";
     }
 
+    /// <summary>
+    /// Redacts the items one by one. Returns text for a nested collection, and the separate items for the logged value
+    /// itself.
+    /// </summary>
     private object RedactItems(IEnumerable items, SensitiveType type, DataClassification? classification,
         RedactionContext context)
     {
@@ -216,6 +243,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         return isNested ? $"[{string.Join(", ", texts)}]" : texts;
     }
 
+    /// <summary>
+    /// Redacts the items of a tuple. In a tuple of a name and a value, the name can make the value sensitive.
+    /// </summary>
     private string RedactTuple(ITuple tuple, RedactionContext context)
     {
         string name = SensitiveTypeInspector.GetNameInTuple(tuple);
@@ -242,6 +272,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
             : value.GetType().ToString();
     }
 
+    /// <summary>
+    /// Redacts the value of a property or field, or returns <see cref="Error"/> if it can't be read.
+    /// </summary>
     private string? RedactMember(SensitiveMember member, object owner, RedactionContext context)
     {
         if (member.TryGetValue(owner, out object? value))
@@ -257,6 +290,9 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
         return Error;
     }
 
+    /// <summary>
+    /// Converts a redacted value to text. The items of a collection are only shown when the log statement asks for them.
+    /// </summary>
     private static string? ToText(object? value, RedactionContext context) =>
         context.ShowMembers && value is ICollection items
             ? $"[{string.Join(", ", items.Cast<object?>().Take(ValueContents.MaxItems))}]"

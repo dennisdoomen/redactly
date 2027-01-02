@@ -16,14 +16,29 @@ namespace Redactly;
 /// </remarks>
 public sealed class LogRedactionOptions
 {
+    /// <summary>
+    /// Gets the names that were registered with <see cref="RedactName"/>.
+    /// </summary>
     internal Dictionary<string, DataClassification> Names { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Gets the assemblies of which the names of marked properties are used.
+    /// </summary>
     internal List<Assembly> Assemblies { get; } = [];
 
+    /// <summary>
+    /// Gets the rules from <see cref="RedactProperty{T}"/>, in the order in which they were added.
+    /// </summary>
     internal List<PropertyRule> PropertyRules { get; } = [];
 
+    /// <summary>
+    /// Gets the attributes from <see cref="MapAttribute{TAttribute}"/>, in the order in which they were added.
+    /// </summary>
     internal List<KeyValuePair<Type, DataClassification>> MappedAttributes { get; } = [];
 
+    /// <summary>
+    /// Gets the categories for which the built-in names are turned off.
+    /// </summary>
     internal HashSet<DataClassification> ExcludedCategories { get; } = [];
 
     /// <summary>
@@ -157,6 +172,9 @@ public sealed class LogRedactionOptions
         return this;
     }
 
+    /// <summary>
+    /// Returns the name of the property in an expression such as <c>x => x.Email</c>.
+    /// </summary>
     private static string GetPropertyName(LambdaExpression expression)
     {
         // Value types are converted to an object

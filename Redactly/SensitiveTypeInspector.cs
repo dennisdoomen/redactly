@@ -14,20 +14,47 @@ namespace Redactly;
 /// </summary>
 internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
 {
+    /// <summary>
+    /// The number of names to keep, because dictionary keys that are built at runtime would use more and more memory.
+    /// </summary>
     private const int MaxCachedNames = 4096;
 
+    /// <summary>
+    /// The types of each assembly, because finding them is slow.
+    /// </summary>
     private static readonly ConcurrentDictionary<Assembly, Type[]> AssemblyTypes = new();
 
+    /// <summary>
+    /// The result for each type, so that a type is only inspected the first time that it is logged.
+    /// </summary>
     private readonly ConcurrentDictionary<Type, SensitiveType> types = new();
+
+    /// <summary>
+    /// The result for each name that was compared with the built-in names, including <c>null</c> for other names.
+    /// </summary>
     private readonly ConcurrentDictionary<string, DataClassification?> classifiedNames = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The names from the options, and the names of the marked properties in the registered assemblies.
+    /// </summary>
     private readonly FrozenDictionary<string, DataClassification> registeredNames = GetRegisteredNames(options);
 
+    /// <summary>
+    /// The built-in names, or <c>null</c> if the application doesn't use them.
+    /// </summary>
     private readonly PersonalDataNames? personalDataNames = options.UsePersonalDataNames
         ? new PersonalDataNames(options.ExcludedCategories)
         : null;
 
+    /// <summary>
+    /// Gets a value indicating whether a name alone can make a value sensitive.
+    /// </summary>
     private bool HasNames => registeredNames.Count > 0 || personalDataNames is not null;
 
+    /// <summary>
+    /// Finds the classification of a placeholder, property or key by its name. Returns <c>null</c> if the name is not
+    /// sensitive.
+    /// </summary>
     public DataClassification? ClassifyName(string name)
     {
         if (!HasNames || name.Length == 0)
@@ -51,6 +78,9 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         return personalDataNames is null ? null : ClassifyPersonalDataName(personalDataNames, key);
     }
 
+    /// <summary>
+    /// Returns what is known about a type. Only the first call for a type uses reflection.
+    /// </summary>
     public SensitiveType Inspect(Type type) =>
         types.TryGetValue(type, out SensitiveType? result) ? result : types.GetOrAdd(type, Build);
 
@@ -59,6 +89,9 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// </summary>
     public static string GetNameInTuple(ITuple tuple) => tuple is { Length: 2 } && tuple[0] is string name ? name : "";
 
+    /// <summary>
+    /// Combines the registered names with the names of marked properties. A registered name wins.
+    /// </summary>
     private static FrozenDictionary<string, DataClassification> GetRegisteredNames(LogRedactionOptions options)
     {
         var names = new Dictionary<string, DataClassification>(options.Names, StringComparer.OrdinalIgnoreCase);
@@ -121,8 +154,14 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
                 && parameter.ParameterType == GetMemberType(member))
             .SelectMany(parameter => parameter.GetCustomAttributes<Attribute>(inherit: true));
 
+    /// <summary>
+    /// Returns the declared type of a property or field.
+    /// </summary>
     private static Type GetMemberType(MemberInfo member) => new SensitiveMember(member, Classification: null).Type;
 
+    /// <summary>
+    /// Returns the attributes of the same property in the interfaces of the type, because a class doesn't inherit those.
+    /// </summary>
     private static IEnumerable<Attribute> GetInterfaceAttributes(MemberInfo member, Type owner) => member is PropertyInfo
         ? owner.GetInterfaces()
             .SelectMany(type => type.GetProperties())
@@ -130,6 +169,9 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             .SelectMany(property => property.GetCustomAttributes<Attribute>(inherit: true))
         : [];
 
+    /// <summary>
+    /// Returns the classification of the first data classification attribute, or otherwise of an attribute that was mapped.
+    /// </summary>
     private static DataClassification? ClassifyAttributes(IEnumerable<Attribute> attributes, LogRedactionOptions options)
     {
         Attribute[] candidates = attributes.ToArray();
@@ -168,9 +210,15 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         return classification;
     }
 
+    /// <summary>
+    /// Finds the classification of a type that is marked itself.
+    /// </summary>
     private DataClassification? ClassifyType(Type type) =>
         ClassifyAttributes(type.GetCustomAttributes<Attribute>(inherit: true), options);
 
+    /// <summary>
+    /// Collects everything that is needed to redact values of a type, so that this happens only once per type.
+    /// </summary>
     private SensitiveType Build(Type type)
     {
         Type[] sequences = GetSequences(type).ToArray();
@@ -188,6 +236,10 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         };
     }
 
+    /// <summary>
+    /// Returns the readable public properties and fields, or nothing for types that are treated as a single value or a
+    /// collection.
+    /// </summary>
     private SensitiveMember[] GetMembers(Type type)
     {
         if (IsLeaf(type) || IsContainer(type))
@@ -232,9 +284,15 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// </summary>
     private static bool IsGenerated(MethodInfo? method) => method?.HasAttribute<CompilerGeneratedAttribute>() == true;
 
+    /// <summary>
+    /// Returns every <see cref="IEnumerable{T}"/> that the type implements. Some types implement more than one.
+    /// </summary>
     private static IEnumerable<Type> GetSequences(Type type) => type.GetInterfaces().Append(type)
         .Where(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEnumerable<>));
 
+    /// <summary>
+    /// Recognizes collections that are logged as one value, such as a text or an array of bytes.
+    /// </summary>
     private static bool IsSingleValue(Type type, Type[] sequences) => ContainsItself(type, sequences)
         || typeof(IEnumerable<char>).IsAssignableFrom(type)
         || typeof(IEnumerable<byte>).IsAssignableFrom(type);
@@ -245,8 +303,14 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     private static bool ContainsItself(Type type, Type[] sequences) =>
         Array.Exists(sequences, sequence => IsNodeType(sequence.GetGenericArguments()[0], type));
 
+    /// <summary>
+    /// Returns <c>true</c> if the items can be of the same type as the collection that contains them.
+    /// </summary>
     private static bool IsNodeType(Type itemType, Type type) => itemType != typeof(object) && itemType.IsAssignableFrom(type);
 
+    /// <summary>
+    /// Recognizes collections that can be read more than once, unlike a LINQ query.
+    /// </summary>
     private static bool HasFixedSize(Type type) => typeof(ICollection).IsAssignableFrom(type)
         || type.GetInterfaces().Any(x => x.IsGenericType
             && (x.GetGenericTypeDefinition() == typeof(ICollection<>)
@@ -315,6 +379,9 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         return false;
     }
 
+    /// <summary>
+    /// Does the same as <see cref="IsSensitive"/> for a collection, tuple or pair, based on the types of its items.
+    /// </summary>
     private bool IsSensitiveContainer(Type type, Stack<Type> pending)
     {
         Type[] itemTypes = GetItemTypes(type);
@@ -352,6 +419,9 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
             : GetSequences(type).Select(sequence => sequence.GetGenericArguments()[0]).ToArray();
     }
 
+    /// <summary>
+    /// Adds the subtypes from the same assembly, because a property can contain an instance of any of them.
+    /// </summary>
     private void AddSubtypes(Type type, Stack<Type> pending)
     {
         // The base type of the nodes of a document is a collection, but the subtypes determine whether it has names
@@ -370,15 +440,25 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         }
     }
 
+    /// <summary>
+    /// Recognizes the types that are inspected by their items instead of their properties.
+    /// </summary>
     private static bool IsContainer(Type type) =>
         type.IsEnumerable() || typeof(ITuple).IsAssignableFrom(type) || type.IsKeyValuePair();
 
+    /// <summary>
+    /// Recognizes the types of which the properties are not inspected, such as numbers, texts and the types of .NET itself. A
+    /// type with its own rule is always inspected.
+    /// </summary>
     private bool IsLeaf(Type type) => type.IsPrimitiveOrString()
         || type.IsEnum
         || type.IsDelegate()
         || typeof(Exception).IsAssignableFrom(type)
         || (!IsContainer(type) && IsFrameworkNamespace(type.Namespace) && !options.PropertyRules.Exists(rule => rule.AppliesTo(type)));
 
+    /// <summary>
+    /// Recognizes the types of .NET and the Microsoft libraries by their namespace.
+    /// </summary>
     private static bool IsFrameworkNamespace(string? name) => name is "System" or "Microsoft"
         || name?.StartsWith("System.", StringComparison.Ordinal) == true
         || name?.StartsWith("Microsoft.", StringComparison.Ordinal) == true;
