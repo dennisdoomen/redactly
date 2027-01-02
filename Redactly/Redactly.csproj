@@ -49,7 +49,7 @@
     <!-- Also gives the projects that use this package the [LoggerMessage] generator that supports marked parameters -->
     <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" Version="11.1.0" PrivateAssets="none" />
     <!-- Contains only source code, so projects that use this package don't get it -->
-    <PackageReference Include="Reflectify" Version="1.11.1" PrivateAssets="all" />
+    <PackageReference Include="Reflectify" Version="2.0.0" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup Label="Internals visible to">

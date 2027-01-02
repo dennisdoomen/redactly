@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.DependencyInjection;
 using Redactly.Inspection;
+using Reflectify;
 
 namespace Redactly;
 
@@ -123,7 +124,7 @@ public sealed class LogRedactionOptions
             throw new ArgumentException($"{typeof(T)} is a collection. Use its items instead.", nameof(property));
         }
 
-        PropertyRules.Add(new PropertyRule(typeof(T), GetPropertyName(property), classification));
+        PropertyRules.Add(new PropertyRule(typeof(T), property.GetPropertyInfo().Name, classification));
         return this;
     }
 
@@ -171,20 +172,5 @@ public sealed class LogRedactionOptions
     {
         IsReportOnly = true;
         return this;
-    }
-
-    /// <summary>
-    /// Returns the name of the property in an expression such as <c>x => x.Email</c>.
-    /// </summary>
-    private static string GetPropertyName(LambdaExpression expression)
-    {
-        // Value types are converted to an object
-        Expression body = expression.Body is UnaryExpression { NodeType: ExpressionType.Convert } conversion
-            ? conversion.Operand
-            : expression.Body;
-
-        return body is MemberExpression { Member: PropertyInfo property, Expression: ParameterExpression }
-            ? property.Name
-            : throw new ArgumentException($"{expression} is not a property of {expression.Parameters[0].Type}.", nameof(expression));
     }
 }

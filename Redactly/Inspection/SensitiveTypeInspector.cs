@@ -312,9 +312,8 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// Recognizes collections that can be read more than once, unlike a LINQ query.
     /// </summary>
     private static bool HasFixedSize(Type type) => typeof(ICollection).IsAssignableFrom(type)
-        || type.GetInterfaces().Any(x => x.IsGenericType
-            && (x.GetGenericTypeDefinition() == typeof(ICollection<>)
-                || x.GetGenericTypeDefinition() == typeof(IReadOnlyCollection<>)));
+        || type.TryGetGenericArguments(typeof(ICollection<>), out _)
+        || type.TryGetGenericArguments(typeof(IReadOnlyCollection<>), out _);
 
     /// <summary>
     /// Decides per type, based on the declared types. Because of that, objects without sensitive data are never inspected

@@ -285,7 +285,7 @@ public class PersonalDataSpecs
             Action act = () => options.RedactProperty<Order>(order => order.Remark.Length, PersonalData.Name);
 
             // Assert
-            act.Should().Throw<ArgumentException>().WithMessage("*is not a property of*");
+            act.Should().Throw<ArgumentException>().WithMessage("*order.Remark.Length*must directly select a property*");
         }
 
         [Fact]
