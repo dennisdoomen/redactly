@@ -234,7 +234,10 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         return IsGenerated(type.GetMethod(nameof(ToString), Type.EmptyTypes));
     }
 
-    private static bool IsGenerated(MethodInfo? method) => method?.IsDefined(typeof(CompilerGeneratedAttribute)) == true;
+    /// <summary>
+    /// Ignores the attribute of an overridden method, because a hand-written method can override a generated one.
+    /// </summary>
+    private static bool IsGenerated(MethodInfo? method) => method?.HasAttribute<CompilerGeneratedAttribute>() == true;
 
     private static IEnumerable<Type> GetSequences(Type type) => type.GetInterfaces().Append(type)
         .Where(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEnumerable<>));
