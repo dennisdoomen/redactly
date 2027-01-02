@@ -1,0 +1,6 @@
+[*.cs]
+
+# Purpose: The namespace must match the folder
+# Rationale: The attributes are part of the public API, and users must not need another namespace for them.
+dotnet_diagnostic.IDE0130.severity = none
+resharper_check_namespace_highlighting = none

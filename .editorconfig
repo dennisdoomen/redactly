@@ -243,6 +243,10 @@ dotnet_diagnostic.CA1303.severity = suggestion
 # Rationale: We only support C#
 dotnet_diagnostic.CA1716.severity = none
 
+# Purpose: The namespace must match the folder
+# Rationale: Makes a type easy to find. This only works in the build together with EnforceCodeStyleInBuild.
+dotnet_diagnostic.IDE0130.severity = warning
+
 # Purpose: Properties should not return arrays
 # Rationale: Although returning arrays has some performance implications, we don't want to force this.
 dotnet_diagnostic.CA1819.severity = suggestion
