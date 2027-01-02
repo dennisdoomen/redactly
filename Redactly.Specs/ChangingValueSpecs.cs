@@ -16,6 +16,32 @@ public class ChangingValueSpecs
     public class ValuesThatChangeWhileTheyAreChecked
     {
         [Fact]
+        public void A_property_that_fails_only_once_does_not_show_the_sensitive_value()
+        {
+            // Arrange
+            using var log = new LogCapture();
+
+            // Act
+            log.Logger.LogInformation("{Value}", new FailsOnce());
+
+            // Assert
+            log.Message.Should().Be("FailsOnce { Latest = [error] }");
+        }
+
+        [Fact]
+        public void A_custom_text_is_not_shown_after_a_property_has_failed()
+        {
+            // Arrange
+            using var log = new LogCapture();
+
+            // Act
+            log.Logger.LogInformation("{Value}", new FailsTwiceWithCustomText());
+
+            // Assert
+            log.Message.Should().Be(typeof(FailsTwiceWithCustomText).ToString());
+        }
+
+        [Fact]
         public void A_state_that_changes_while_it_is_read_is_still_redacted()
         {
             // Arrange
@@ -27,6 +53,30 @@ public class ChangingValueSpecs
             // Assert
             log.AllOutput.Should().Contain("NL99***").And.NotContain(Iban);
         }
+    }
+
+    private record Payment
+    {
+        [IbanData]
+        public string? Account { get; set; }
+
+        public decimal Amount { get; set; } = 25;
+    }
+
+    private sealed record FailsOnce
+    {
+        private int reads;
+
+        public Payment Latest => reads++ == 0
+            ? throw new InvalidOperationException()
+            : new Payment { Account = ChangingValueSpecs.Iban };
+    }
+
+    private sealed class FailsTwiceWithCustomText
+    {
+        public Payment Latest => throw new InvalidOperationException();
+
+        public override string ToString() => ChangingValueSpecs.Iban;
     }
 
     /// <summary>

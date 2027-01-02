@@ -284,7 +284,8 @@ internal sealed class ValueRedactor(IRedactorProvider redactors, LogRedactionOpt
             return ToText(Redact(value, member.Classification, context), context);
         }
 
-        if (member.Classification is not null)
+        // The next time, the property can succeed and show a sensitive value in the text of its owner
+        if (member.Classification is not null || !member.Type.IsSealed || inspector.Inspect(member.Type).MayContainSensitiveData)
         {
             context.MarkChange();
         }
