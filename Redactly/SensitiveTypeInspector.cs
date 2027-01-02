@@ -65,7 +65,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
 
         foreach (Type type in options.Assemblies.SelectMany(GetLoadableTypes))
         {
-            foreach (MemberInfo member in GetNamedMembers(type))
+            foreach (MemberInfo member in type.GetMembers(MemberKind.Public))
             {
                 if (ClassifyMember(member, type, options) is { } classification)
                 {
@@ -76,12 +76,6 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
 
         return names.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
     }
-
-    private static IEnumerable<MemberInfo> GetNamedMembers(Type type) =>
-    [
-        .. type.GetProperties(BindingFlags.Public | BindingFlags.Instance),
-        .. type.GetFields(BindingFlags.Public | BindingFlags.Instance)
-    ];
 
     /// <summary>
     /// Leaves out the types that depend on an assembly that is not available.
@@ -180,7 +174,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     private SensitiveType Build(Type type)
     {
         Type[] sequences = GetSequences(type).ToArray();
-        bool isSequence = typeof(IEnumerable).IsAssignableFrom(type);
+        bool isSequence = type.IsEnumerable();
 
         return new SensitiveType
         {
@@ -202,9 +196,8 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         }
 
         // Unlike Type.GetProperties(), this includes the properties that an interface inherits from another interface
-        return type.GetProperties(MemberKind.Public)
-            .Where(property => property.CanRead)
-            .Concat<MemberInfo>(type.GetFields(BindingFlags.Public | BindingFlags.Instance))
+        return type.GetMembers(MemberKind.Public)
+            .Where(member => member is not PropertyInfo { CanRead: false })
             .Select(member => new SensitiveMember(member, ClassifyMember(member, type, options) ?? ClassifyName(member.Name)))
             .ToArray();
     }
@@ -215,7 +208,7 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
     /// </summary>
     private static bool PrintsMembers(Type type)
     {
-        if (type.IsDefined(typeof(CompilerGeneratedAttribute)))
+        if (type.HasAttribute<CompilerGeneratedAttribute>())
         {
             return true;
         }
@@ -377,13 +370,12 @@ internal sealed class SensitiveTypeInspector(LogRedactionOptions options)
         }
     }
 
-    private static bool IsContainer(Type type) => type != typeof(string)
-        && (typeof(IEnumerable).IsAssignableFrom(type) || typeof(ITuple).IsAssignableFrom(type) || type.IsKeyValuePair());
+    private static bool IsContainer(Type type) =>
+        type.IsEnumerable() || typeof(ITuple).IsAssignableFrom(type) || type.IsKeyValuePair();
 
-    private bool IsLeaf(Type type) => type.IsPrimitive
+    private bool IsLeaf(Type type) => type.IsPrimitiveOrString()
         || type.IsEnum
-        || type == typeof(string)
-        || typeof(Delegate).IsAssignableFrom(type)
+        || type.IsDelegate()
         || typeof(Exception).IsAssignableFrom(type)
         || (!IsContainer(type) && IsFrameworkNamespace(type.Namespace) && !options.PropertyRules.Exists(rule => rule.AppliesTo(type)));
 
