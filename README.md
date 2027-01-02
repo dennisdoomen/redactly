@@ -1,5 +1,7 @@
 <h1 align="center">
   <br>
+  <img src="./Logo.svg" width="128" height="128" alt=""/>
+  <br>
   Redactly
   <br>
 </h1>
