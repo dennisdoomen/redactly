@@ -52,6 +52,10 @@
     <PackageReference Include="Reflectify" Version="2.0.0" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup Label="APIs that this project must not use">
+    <AdditionalFiles Include="BannedSymbols.txt" />
+  </ItemGroup>
+
   <ItemGroup Label="Internals visible to">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>Redactly.Specs</_Parameter1>

@@ -1,0 +1,9 @@
+M:System.Reflection.MemberInfo.IsDefined(System.Type,System.Boolean);Use HasAttribute or HasAttributeInHierarchy, so that it is clear whether overridden members count
+M:System.Reflection.CustomAttributeExtensions.IsDefined(System.Reflection.MemberInfo,System.Type);Use HasAttribute, because this also finds the attributes of overridden members
+M:System.Reflection.CustomAttributeExtensions.IsDefined(System.Reflection.MemberInfo,System.Type,System.Boolean);Use HasAttribute or HasAttributeInHierarchy, so that it is clear whether overridden members count
+M:System.Attribute.IsDefined(System.Reflection.MemberInfo,System.Type);Use HasAttribute, because this also finds the attributes of overridden members
+M:System.Attribute.IsDefined(System.Reflection.MemberInfo,System.Type,System.Boolean);Use HasAttribute or HasAttributeInHierarchy, so that it is clear whether overridden members count
+P:System.Globalization.CultureInfo.CurrentCulture;Use InvariantCulture, because the text in a log must not depend on the computer
+P:System.Globalization.CultureInfo.CurrentUICulture;Use InvariantCulture, because the text in a log must not depend on the computer
+F:System.StringComparison.CurrentCulture;Use Ordinal, because names must be recognized in the same way on every computer
+F:System.StringComparison.CurrentCultureIgnoreCase;Use OrdinalIgnoreCase, because names must be recognized in the same way on every computer
